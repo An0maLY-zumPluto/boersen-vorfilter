@@ -308,3 +308,67 @@ function renderWatchlist(){
           <div class="field"><label>Umsatzwachstum %</label><input type="number" inputmode="decimal" value="${esc(it.growth)}" placeholder=">10?" oninput="updItem(${it.id},{growth:this.value})"></div>
         </div>
         <div class="grid2">
+          <button class="opt ${it.fcf===true?'on-g':''}" onclick="updItem(${it.id},{fcf:${it.fcf===true?'null':'true'}})">FCF positiv</button>
+          <button class="opt ${it.fcf===false?'on-r':''}" onclick="updItem(${it.id},{fcf:${it.fcf===false?'null':'false'}})">FCF negativ</button>
+        </div>
+        ${fundOk?'<div class="okline">&#10003; Fundamentaldaten ok (KGV, Wachstum &gt;10%, FCF+)</div>':''}
+      </div>
+      <div class="sect"><h4>&#128202; Technik-Trigger (4h)
+        <button class="mini" style="float:right" onclick="fetchAuto(S.list.find(x=>x.id===${it.id}))" ${S.fetching===it.id?'disabled':''}>${S.fetching===it.id?'Lade…':'Auto laden'}</button></h4>
+        <div class="row">
+          <div class="field"><label>RSI (4h)</label><input type="number" inputmode="decimal" value="${esc(it.rsi)}" placeholder="–" oninput="updItem(${it.id},{rsi:this.value})"></div>
+          <div class="field"><label>RSI-MA (gelbe Linie)</label><input type="number" inputmode="decimal" value="${esc(it.rsiMA)}" placeholder="–" oninput="updItem(${it.id},{rsiMA:this.value})"></div>
+        </div>
+        <div class="grid3">
+          <button class="opt ${it.cross==='none'?'on-n':''}" onclick="updItem(${it.id},{cross:'none'})">Kein Signal</button>
+          <button class="opt ${it.cross==='up'?'on-g':''}" onclick="updItem(${it.id},{cross:'up'})">Kreuzung von unten</button>
+          <button class="opt ${it.cross==='down'?'on-r':''}" onclick="updItem(${it.id},{cross:'down'})">Kreuzung von oben</button>
+        </div>
+        ${it.cross==='up'?'<div class="okline">Kaufsignal: RSI kreuzt die gelbe Linie von unten.</div>':''}
+        ${sellSig?'<div class="redline">Teilverkauf-Signal: RSI &gt; 65 und kreuzt von oben.</div>':''}
+        ${it.cross==='down'&&!sellSig?'<div class="sub" style="margin-top:8px;font-size:11px">Abwärts-Kreuzung ohne RSI &gt; 65 – kein Verkaufssignal.</div>':''}
+      </div>
+    </div>`;
+  }).join('');
+  return h;
+}
+
+function renderChecklist(){
+  const item = S.list.find(i => i.id === S.selId);
+  const hrs = item ? (Date.now()-item.addedAt)/36e5 : 0;
+  const auto48 = item && hrs >= 48;
+  const allGreen = (S.check.a || auto48) && S.check.b && S.check.c && S.check.d;
+  const rows = [
+    ['b','&#127918;','Bleibt mein Einzelaktien-Anteil im Depot unter 20 %?','Max. 1/5 des Depots in einer einzelnen Aktie.'],
+    ['c','&#128737;&#65039;','Habe ich einen festen Limit-Kurs statt Market-Order gewählt?','Kein Blindkauf zum nächsten Kurs.'],
+    ['d','&#127919;','Sind Zielzone (Take-Profit) oder Stop-Loss definiert?','Kein Ziel, kein Trade.']
+  ];
+  let h = '<p class="sub" style="font-size:13px;margin-bottom:12px">Anti-FOMO-Schloss: Alle vier Punkte müssen Grün sein – ohne Ausnahme.</p>';
+  h += '<div style="margin-bottom:16px"><label class="sub" style="font-size:10px;text-transform:uppercase">Wert für diese Freigabe</label><div class="grid3" style="margin-top:6px">';
+  h += S.list.map(i => `<button class="opt ${S.selId===i.id?'on-n':''}" style="font-weight:800" onclick="selectItem(${i.id})">${esc(i.symbol)}</button>`).join('');
+  if (!S.list.length) h += '<div class="sub">Watchlist ist leer.</div>';
+  h += '</div></div><div class="card">';
+  h += `<div class="chk"><div class="txt"><div class="t">Steht der Wert seit mindestens 48 Stunden auf meiner Watchlist?</div>
+    <div class="s">${item ? (auto48 ? '<span style="color:#34d399">&#10003; Automatik erfüllt (seit '+Math.floor(hrs)+' h)</span>' : 'Noch nicht erfüllt – erst '+Math.round(hrs)+' h auf der Liste.') : 'Kein Wert gewählt.'}</div></div>
+    ${auto48 ? '' : toggleHTML(S.check.a, "setCheck('a')")}</div>`;
+  h += rows.map(r => `<div class="chk"><div style="font-size:17px">${r[1]}</div><div class="txt"><div class="t">${r[2]}</div><div class="s">${r[3]}</div></div>${toggleHTML(S.check[r[0]], "setCheck('"+r[0]+"')")}</div>`).join('');
+  h += `</div><button class="btn btn-big ${allGreen?'btn-green':'btn-red'}" ${allGreen?'':'disabled'}>${allGreen?'&#10003; TRADE FREIGEBEN':'&#128274; TRADE GESPERRT'}</button>`;
+  if (!allGreen) {
+    const miss = [!(S.check.a||auto48)&&'48h-Regel', !S.check.b&&'20%-Regel', !S.check.c&&'Limit-Kurs', !S.check.d&&'Ziel/Stop'].filter(Boolean).join(', ');
+    h += '<p class="note">Es fehlen noch: '+miss+'</p>';
+  }
+  return h;
+}
+
+function render(){
+  renderNav();
+  document.getElementById('view').innerHTML =
+    S.tab===1 ? renderMacro() : S.tab===2 ? renderWatchlist() : renderChecklist();
+}
+
+/* ---------- Start ---------- */
+render();
+if (!S.macro.loadedOnce) { S.macro.loadedOnce = true; loadMacro(); }
+</script>
+</body>
+</html>
