@@ -105,7 +105,7 @@
   <div class="sheet">
     <div class="grab"></div>
     <h2 style="font-size:18px;margin-bottom:8px">Einstellungen</h2>
-    <p class="sub" style="margin-bottom:16px">Optional. Ohne Keys laufen VIX, Fear &amp; Greed und S&amp;P-200-Tage-Linie automatisch (Stooq / alternative.me). Keys werden nur lokal gespeichert.</p>
+    <p class="sub" style="margin-bottom:16px">Optional. Ohne Keys laufen VIX, Fear &amp; Greed, S&amp;P-200-Tage-Linie und 10Y-Zinsen automatisch über Live-Feeds. Keys werden nur lokal gespeichert.</p>
     <div class="field" style="margin-bottom:12px"><label>Finnhub API-Key (Kurse)</label>
       <input id="keyFh" placeholder="xxxxxxxxxxxxxxxx"></div>
     <div class="field" style="margin-bottom:16px"><label>Alpha Vantage API-Key (RSI 4h, 25 Abrufe/Tag)</label>
@@ -129,7 +129,7 @@ const DEFAULTS = [
 
 const S = {
   tab: 1,
-  macro: load('bvp_macro', { vix:20, fg:50, above200:true, auto:false, spxLast:null, sma200:null, loadedOnce:false }),
+  macro: load('bvp_macro', { vix:20, fg:50, above200:true, auto:false, spxLast:null, sma200:null, tnx:null, fgSource:'' }),
   list: load('bvp_watchlist', null) || DEFAULTS,
   check: load('bvp_check', {a:false,b:false,c:false,d:false}),
   keys: load('bvp_keys', {finnhub:'', av:''}),
@@ -143,28 +143,80 @@ function persist(){
   save('bvp_check', S.check); save('bvp_keys', S.keys);
 }
 
-/* ---------- Makro-Daten ---------- */
-async function stooqLast(sym){
-  const r = await fetch('https://stooq.com/q/d/l/?s=' + encodeURIComponent(sym) + '&i=d');
-  const lines = (await r.text()).trim().split('\n');
-  if (lines.length < 2 || !lines[0].startsWith('Date')) throw 0;
-  const closes = lines.slice(1).map(l => parseFloat(l.split(',')[4])).filter(v => !isNaN(v));
-  if (!closes.length) throw 0;
-  return { last: closes[closes.length-1], closes };
+/* ---------- Makro-Daten (Echtzeit via CORS-Proxy + Fallbacks) ---------- */
+async function fetchWithProxy(targetUrl) {
+  const proxies = [
+    u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+    u => 'https://corsproxy.io/?' + encodeURIComponent(u)
+  ];
+  for (const makeUrl of proxies) {
+    try {
+      const r = await fetch(makeUrl(targetUrl), { cache: 'no-store' });
+      if (r.ok) return r;
+    } catch (e) {}
+  }
+  throw new Error('Proxy-Abruf fehlgeschlagen');
 }
-async function loadMacro(){
-  S.loading = true; S.msg = ''; render();
+
+async function yahooChart(sym, range = '1y') {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=${range}`;
+  const r = await fetchWithProxy(url);
+  const j = await r.json();
+  const res = j?.chart?.result?.[0];
+  if (!res) throw new Error('Keine Yahoo-Daten für ' + sym);
+  const metaPrice = res.meta?.regularMarketPrice;
+  const closes = (res.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number' && !isNaN(v));
+  const last = typeof metaPrice === 'number' ? metaPrice : closes[closes.length - 1];
+  return { last, closes };
+}
+
+async function fetchCnnFearGreed() {
   try {
-    const [vix, fgR, spx] = await Promise.all([
-      stooqLast('^vix'), fetch('https://api.alternative.me/fng/?limit=1').then(r=>r.json()), stooqLast('^spx')
+    const r = await fetchWithProxy('https://production.dataviz.cnn.io/index/fearandgreed/graphdata');
+    const j = await r.json();
+    const score = j?.fear_and_greed?.score;
+    if (typeof score === 'number') return { value: Math.round(score), source: 'CNN Aktien F&G' };
+  } catch (e) {}
+  const r2 = await fetch('https://api.alternative.me/fng/?limit=1');
+  const j2 = await r2.json();
+  return { value: parseInt(j2.data[0].value, 10), source: 'Alternative.me F&G' };
+}
+
+async function loadMacro(){
+  S.loading = true;
+  S.msg = 'Lade Echtzeit-Makrodaten…';
+  render();
+  try {
+    const [vix, fgObj, spx, tnx] = await Promise.all([
+      yahooChart('^VIX', '5d'),
+      fetchCnnFearGreed(),
+      yahooChart('^GSPC', '1y'),
+      yahooChart('^TNX', '5d').catch(() => null)
     ]);
+
     const n = Math.min(200, spx.closes.length);
-    const sma = spx.closes.slice(-n).reduce((a,b)=>a+b,0)/n;
-    S.macro = { ...S.macro, vix:vix.last, fg:parseInt(fgR.data[0].value,10), auto:true,
-      above200: spx.last > sma, spxLast:spx.last, sma200:sma };
-    S.msg = 'Automatisch aktualisiert (Stooq / alternative.me)';
-  } catch(e) { S.macro.auto = false; S.msg = 'Automatik fehlgeschlagen – bitte manuell einstellen.'; }
-  S.loading = false; persist(); render();
+    const sma = spx.closes.slice(-n).reduce((a, b) => a + b, 0) / n;
+    const now = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+    S.macro = {
+      ...S.macro,
+      vix: +vix.last.toFixed(2),
+      fg: fgObj.value,
+      fgSource: fgObj.source,
+      auto: true,
+      above200: spx.last > sma,
+      spxLast: spx.last,
+      sma200: sma,
+      tnx: tnx ? +tnx.last.toFixed(2) : null
+    };
+    S.msg = `Live-Update ${now} Uhr (Yahoo Finance & ${fgObj.source})`;
+  } catch (e) {
+    S.macro.auto = false;
+    S.msg = 'Live-Abruf blockiert – bitte Werte manuell per Slider einstellen.';
+  }
+  S.loading = false;
+  persist();
+  render();
 }
 
 /* ---------- Watchlist Auto ---------- */
@@ -174,6 +226,10 @@ async function fetchAuto(item){
     if (S.keys.finnhub) {
       const q = await (await fetch('https://finnhub.io/api/v1/quote?symbol='+item.symbol+'&token='+S.keys.finnhub)).json();
       if (q.c) updItem(item.id, { price:q.c });
+    } else {
+      // Kostenloser Live-Kurs über Yahoo Finance falls kein Finnhub-Key hinterlegt ist
+      const y = await yahooChart(item.symbol, '5d');
+      if (y.last) updItem(item.id, { price:+y.last.toFixed(2) });
     }
     if (S.keys.av) {
       const url = 'https://www.alphavantage.co/query?function=RSI&symbol='+item.symbol+'&interval=60min&time_period=14&series_type=close&apikey='+S.keys.av;
@@ -249,16 +305,16 @@ function renderMacro(){
       <div class="stat"><span>S&amp;P vs SMA200</span><b style="color:${m.above200?'#34d399':'#f87171'}">${m.above200==null?'–':m.above200?'ÜBER':'UNTER'}</b></div>
     </div>
   </div>
-  <button class="btn btn-dark" onclick="loadMacro()" ${S.loading?'disabled':''}>${S.loading?'Lade…':'&#8635; Makro-Daten aktualisieren'}</button>
+  <button class="btn btn-dark" onclick="loadMacro()" ${S.loading?'disabled':''}>${S.loading?'Lade Live-Daten…':'&#8635; Live-Daten aktualisieren'}</button>
   ${S.msg?'<p class="note">'+esc(S.msg)+'</p>':''}
-  ${!m.auto?'<div class="hint">Manueller Modus: Werte unten per Slider/Schalter einstellen.</div>':''}
+  ${!m.auto?'<div class="hint">Manueller Modus: Live-Abruf noch nicht geladen – Werte unten per Slider/Schalter einstellbar.</div>':''}
   <div class="card"><h3>&#128308; VIX – Angstbarometer</h3>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
       <span class="bignum">${m.vix ?? 20}</span>${vixPill}</div>
     <input type="range" min="10" max="45" step="0.5" value="${m.vix ?? 20}" oninput="setMacro({vix:parseFloat(this.value)})">
     <div class="sliderrow"><span>&lt;17 Sorglos</span><span>17–25 Neutral</span><span>&gt;25 Panik</span></div>
   </div>
-  <div class="card"><h3>&#129327; Fear &amp; Greed Index</h3>
+  <div class="card"><h3>&#129327; Fear &amp; Greed Index ${m.fgSource?'<span class="tiny" style="float:right">'+esc(m.fgSource)+'</span>':''}</h3>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
       <span class="bignum">${m.fg ?? 50}</span>${fgPill}</div>
     <input type="range" min="0" max="100" step="1" value="${m.fg ?? 50}" oninput="setMacro({fg:parseInt(this.value)})">
@@ -270,7 +326,14 @@ function renderMacro(){
       <button class="opt ${m.above200?'on-g':''}" onclick="setMacro({above200:true})">Über 200-Tage-Linie</button>
       <button class="opt ${m.above200===false?'on-r':''}" onclick="setMacro({above200:false})">Unter 200-Tage-Linie</button>
     </div>
-  </div>`;
+  </div>
+  ${m.tnx !== null && m.tnx !== undefined ? `
+  <div class="card"><h3>&#127974; US 10-Jahres-Rendite (Zinsdruck)</h3>
+    <div style="display:flex;justify-content:space-between;align-items:baseline">
+      <span class="bignum">${m.tnx.toFixed(2)} %</span>
+      <span class="pill ${m.tnx > 4.5 ? 'care' : m.tnx < 3.8 ? 'ok' : ''}">${m.tnx > 4.5 ? 'Hoher Zinsdruck' : m.tnx < 3.8 ? 'Rückenwind' : 'Neutral'}</span>
+    </div>
+  </div>` : ''}`;
 }
 
 function renderWatchlist(){
@@ -368,7 +431,7 @@ function render(){
 
 /* ---------- Start ---------- */
 render();
-if (!S.macro.loadedOnce) { S.macro.loadedOnce = true; loadMacro(); }
+loadMacro();
 </script>
 </body>
 </html>
