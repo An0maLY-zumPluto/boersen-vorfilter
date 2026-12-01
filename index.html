@@ -5,367 +5,306 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
 <title>Makro-zu-Mikro Börsen-Vorfilter</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
-  html, body { background:#000; overscroll-behavior:none; }
-  .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-  input[type=range] { -webkit-appearance:none; height:6px; border-radius:9999px; background:#374151; outline:none; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body { background:#000; color:#e5e7eb; font-family:system-ui,-apple-system,sans-serif; overscroll-behavior:none; }
+  .wrap { max-width:430px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; }
+  header { position:sticky; top:0; z-index:40; background:rgba(0,0,0,.92); border-bottom:1px solid #111827;
+    padding:16px 16px 12px; display:flex; justify-content:space-between; align-items:center; }
+  header h1 { font-size:16px; } header small { color:#6b7280; font-size:11px; }
+  .gear { background:#111827; border:none; border-radius:12px; padding:10px; font-size:18px; cursor:pointer; }
+  main { flex:1; padding:16px 16px 20px; }
+  .card { background:#030712; border:1px solid #1f2937; border-radius:16px; padding:16px; margin-bottom:12px; }
+  .card h3 { font-size:13px; color:#9ca3af; font-weight:600; margin-bottom:8px; }
+  .ampel { border:2px solid; border-radius:24px; padding:24px; margin-bottom:16px; }
+  .ampel.g { border-color:#059669; background:linear-gradient(135deg,#022c22,#064e3b); }
+  .ampel.y { border-color:#d97706; background:linear-gradient(135deg,#1c1205,#713f12); }
+  .ampel.r { border-color:#dc2626; background:linear-gradient(135deg,#2d0606,#7f1d1d); }
+  .ampel .t { font-size:19px; font-weight:800; margin-bottom:6px; }
+  .ampel.g .t { color:#6ee7b7; } .ampel.y .t { color:#fcd34d; } .ampel.r .t { color:#fca5a5; }
+  .ampel p { font-size:13px; color:#d1d5db; }
+  .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:16px; }
+  .stat { background:rgba(0,0,0,.45); border-radius:12px; padding:8px; text-align:center; }
+  .stat b { font-size:17px; display:block; } .stat span { font-size:9px; color:#9ca3af; text-transform:uppercase; }
+  .btn { width:100%; padding:16px; border-radius:16px; border:none; font-size:15px; font-weight:600;
+    cursor:pointer; margin-bottom:12px; }
+  .btn:active { transform:scale(.97); }
+  .btn-dark { background:#1f2937; color:#e5e7eb; }
+  .btn-green { background:#065f46; color:#d1fae5; }
+  .btn-red { background:#7f1d1d; color:#fecaca; }
+  .btn-big { padding:20px; border-radius:24px; font-size:18px; letter-spacing:.5px; }
+  .btn-open { background:none; border:2px dashed #4b5563; color:#d1d5db; }
+  .btn-open:disabled { opacity:.3; border-color:#1f2937; }
+  input[type=range] { width:100%; -webkit-appearance:none; height:6px; border-radius:99px; background:#374151; outline:none; }
   input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:26px; border-radius:50%;
-    background:#e5e7eb; border:3px solid #000; box-shadow:0 0 0 2px #4b5563; cursor:pointer; }
-  .no-scrollbar::-webkit-scrollbar { display:none; }
+    background:#e5e7eb; border:3px solid #000; box-shadow:0 0 0 2px #4b5563; }
+  .sliderrow { display:flex; justify-content:space-between; font-size:10px; color:#6b7280; margin-top:4px; }
+  .bignum { font-size:28px; font-weight:800; }
+  .pill { font-size:10px; font-weight:700; padding:5px 8px; border-radius:8px; background:#1f2937; color:#9ca3af; }
+  .pill.ok { background:#064e3b; color:#6ee7b7; }
+  .pill.panic { background:#065f46; color:#a7f3d0; }
+  .pill.care { background:#7f1d1d; color:#fca5a5; }
+  .pill.greed { background:#7f1d1d; color:#fca5a5; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .opt { padding:14px 6px; border-radius:12px; border:2px solid #1f2937; background:#030712; color:#6b7280;
+    font-size:12px; font-weight:600; cursor:pointer; text-align:center; line-height:1.2; }
+  .opt.on-g { border-color:#059669; background:#022c22; color:#6ee7b7; }
+  .opt.on-r { border-color:#dc2626; background:#2d0606; color:#fca5a5; }
+  .opt.on-n { border-color:#4b5563; background:#1f2937; color:#d1d5db; }
+  .field label { font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:#6b7280; display:block; margin-bottom:4px; }
+  .field input { width:100%; background:#111827; border:1px solid #1f2937; border-radius:12px; padding:12px;
+    color:#e5e7eb; font-size:15px; outline:none; }
+  .row { display:flex; gap:8px; margin-bottom:8px; }
+  .row .field { flex:1; min-width:0; }
+  .sw { width:56px; height:32px; border-radius:99px; background:#374151; position:relative; flex-shrink:0;
+    border:none; cursor:pointer; transition:background .15s; }
+  .sw::after { content:''; position:absolute; top:4px; left:4px; width:24px; height:24px; border-radius:50%;
+    background:#fff; transition:left .15s; }
+  .sw.on { background:#059669; } .sw.on::after { left:28px; }
+  .chk { display:flex; gap:12px; align-items:flex-start; padding:12px 0; border-bottom:1px solid #111827; }
+  .chk:last-child { border-bottom:none; }
+  .chk .txt { flex:1; } .chk .txt .t { font-size:14px; } .chk .txt .s { font-size:11px; color:#6b7280; margin-top:2px; }
+  .nav { position:sticky; bottom:0; z-index:40; background:#030712; border-top:1px solid #1f2937;
+    display:grid; grid-template-columns:1fr 1fr 1fr; padding-bottom:env(safe-area-inset-bottom); }
+  .nav button { background:none; border:none; color:#6b7280; padding:12px 0 10px; font-size:10px; font-weight:600;
+    cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; }
+  .nav button .ic { font-size:20px; }
+  .nav button.on { color:#34d399; }
+  .hint { font-size:12px; color:#fbbf24; background:#1c1205; border:1px solid #713f12; border-radius:12px;
+    padding:12px; margin-bottom:12px; }
+  .note { font-size:11px; color:#6b7280; text-align:center; margin-bottom:12px; }
+  .okline { font-size:11px; color:#34d399; margin-top:8px; }
+  .redline { font-size:11px; color:#f87171; margin-top:8px; }
+  .sub { font-size:11px; color:#6b7280; }
+  .link { font-size:12px; color:#6b7280; text-decoration:underline; background:none; border:none; cursor:pointer; }
+  .modal { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.8); display:flex; align-items:flex-end; }
+  .sheet { width:100%; max-width:430px; margin:0 auto; background:#030712; border-top:1px solid #1f2937;
+    border-radius:24px 24px 0 0; padding:20px; padding-bottom:calc(20px + env(safe-area-inset-bottom)); }
+  .grab { width:40px; height:4px; background:#374151; border-radius:99px; margin:0 auto 16px; }
+  .del { background:none; border:none; color:#4b5563; font-size:17px; cursor:pointer; padding:8px; }
+  .headrow { display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; }
+  .headrow b { font-size:17px; } .headrow .px { font-size:12px; color:#9ca3af; font-weight:400; margin-left:6px; }
+  .tiny { font-size:10px; color:#4b5563; margin-bottom:10px; }
+  .sect { border-top:1px solid #111827; margin-top:10px; padding-top:10px; }
+  .sect h4 { font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:#6b7280; margin-bottom:8px; }
+  .mini { font-size:11px; color:#9ca3af; text-decoration:underline; background:none; border:none; cursor:pointer; }
 </style>
 </head>
 <body>
-<div id="root"></div>
+<div class="wrap">
+  <header>
+    <div><h1>Makro-zu-Mikro Vorfilter</h1><small>Ozean → Fische → Harpune</small></div>
+    <button class="gear" onclick="openSettings()">&#9881;&#65039;</button>
+  </header>
+  <main id="view"></main>
+  <nav class="nav" id="nav"></nav>
+</div>
 
-<script type="text/babel" data-presets="react">
-const { useState, useEffect, useMemo, useRef } = React;
+<div class="modal" id="settingsModal" style="display:none" onclick="if(event.target===this)closeSettings()">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 style="font-size:18px;margin-bottom:8px">Einstellungen</h2>
+    <p class="sub" style="margin-bottom:16px">Optional. Ohne Keys laufen VIX, Fear &amp; Greed und S&amp;P-200-Tage-Linie automatisch (Stooq / alternative.me). Keys werden nur lokal gespeichert.</p>
+    <div class="field" style="margin-bottom:12px"><label>Finnhub API-Key (Kurse)</label>
+      <input id="keyFh" placeholder="xxxxxxxxxxxxxxxx"></div>
+    <div class="field" style="margin-bottom:16px"><label>Alpha Vantage API-Key (RSI 4h, 25 Abrufe/Tag)</label>
+      <input id="keyAv" placeholder="xxxxxxxxxxxxxxxx"></div>
+    <button class="btn btn-green" onclick="saveKeys()">Speichern &amp; schließen</button>
+    <button class="btn btn-dark" onclick="clearKeys()">Keys löschen</button>
+  </div>
+</div>
 
-/* ---------- localStorage Helpers ---------- */
-const load = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch(e){ return fb; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} };
+<script>
+/* ---------- Speicher ---------- */
+function load(k, fb){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } }
+function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-/* ---------- Icons ---------- */
-function Icon({ name, size = 22, className = "" }) {
-  return <i data-lucide={name} style={{width:size, height:size}} className={className}></i>;
+const DEFAULTS = [
+  { id:1, symbol:"CRWD", name:"CrowdStrike", kgv:"", growth:"", fcf:null, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-3*864e5 },
+  { id:2, symbol:"IS04.DE", name:"iShares TecDAX", kgv:"", growth:"", fcf:null, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-864e5 },
+  { id:3, symbol:"ZTS", name:"Zoetis", kgv:"", growth:"", fcf:null, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-36e5 }
+];
+
+const S = {
+  tab: 1,
+  macro: load('bvp_macro', { vix:20, fg:50, above200:true, auto:false, spxLast:null, sma200:null, loadedOnce:false }),
+  list: load('bvp_watchlist', null) || DEFAULTS,
+  check: load('bvp_check', {a:false,b:false,c:false,d:false}),
+  keys: load('bvp_keys', {finnhub:'', av:''}),
+  selId: null, addOpen: false, loading:false, msg:'', fetching:null,
+  addSym:'', addName:''
+};
+if (!S.selId && S.list.length) S.selId = S.list[0].id;
+
+function persist(){
+  save('bvp_macro', S.macro); save('bvp_watchlist', S.list);
+  save('bvp_check', S.check); save('bvp_keys', S.keys);
 }
 
-/* ---------- Kleine UI-Bausteine ---------- */
-function Toggle({ on, onChange, label, sub }) {
-  return (
-    <button onClick={() => onChange(!on)}
-      className="w-full flex items-center justify-between gap-3 py-3 text-left active:opacity-70">
-      <div className="flex-1">
-        <div className="text-sm text-gray-200">{label}</div>
-        {sub && <div className="text-xs text-gray-500 mt-0.5">{sub}</div>}
-      </div>
-      <div className={`w-14 h-8 rounded-full flex-shrink-0 transition-colors relative ${on ? "bg-emerald-600" : "bg-gray-700"}`}>
-        <div className={`absolute top-1 w-6 h-6 rounded-full bg-white transition-all ${on ? "left-7" : "left-1"}`}></div>
-      </div>
-    </button>
-  );
+/* ---------- Makro-Daten ---------- */
+async function stooqLast(sym){
+  const r = await fetch('https://stooq.com/q/d/l/?s=' + encodeURIComponent(sym) + '&i=d');
+  const lines = (await r.text()).trim().split('\n');
+  if (lines.length < 2 || !lines[0].startsWith('Date')) throw 0;
+  const closes = lines.slice(1).map(l => parseFloat(l.split(',')[4])).filter(v => !isNaN(v));
+  if (!closes.length) throw 0;
+  return { last: closes[closes.length-1], closes };
+}
+async function loadMacro(){
+  S.loading = true; S.msg = ''; render();
+  try {
+    const [vix, fgR, spx] = await Promise.all([
+      stooqLast('^vix'), fetch('https://api.alternative.me/fng/?limit=1').then(r=>r.json()), stooqLast('^spx')
+    ]);
+    const n = Math.min(200, spx.closes.length);
+    const sma = spx.closes.slice(-n).reduce((a,b)=>a+b,0)/n;
+    S.macro = { ...S.macro, vix:vix.last, fg:parseInt(fgR.data[0].value,10), auto:true,
+      above200: spx.last > sma, spxLast:spx.last, sma200:sma };
+    S.msg = 'Automatisch aktualisiert (Stooq / alternative.me)';
+  } catch(e) { S.macro.auto = false; S.msg = 'Automatik fehlgeschlagen – bitte manuell einstellen.'; }
+  S.loading = false; persist(); render();
 }
 
-function NumField({ label, value, onChange, placeholder, suffix }) {
-  return (
-    <div className="flex-1 min-w-0">
-      <label className="text-[11px] uppercase tracking-wide text-gray-500">{label}</label>
-      <div className="flex items-center gap-1 mt-1 bg-gray-900 border border-gray-800 rounded-xl px-3">
-        <input type="number" inputMode="decimal" value={value} placeholder={placeholder}
-          onChange={e => onChange(e.target.value)}
-          className="w-full bg-transparent py-3 text-gray-100 outline-none text-base" />
-        {suffix && <span className="text-gray-500 text-sm">{suffix}</span>}
-      </div>
-    </div>
-  );
-}
-
-function SectionCard({ title, icon, children, right }) {
-  return (
-    <div className="bg-gray-950 border border-gray-800 rounded-2xl p-4 mb-3">
-      <div className="flex items-center justify-between mb-1">
-        <div className="flex items-center gap-2 text-gray-300 text-sm font-medium">
-          <Icon name={icon} size={17} className="text-gray-400" /> {title}
-        </div>
-        {right}
-      </div>
-      {children}
-    </div>
-  );
-}
-
-/* ---------- Datenquellen (keylos via Stooq / alternative.me) ---------- */
-async function fetchStooqLast(symbol) {
-  const res = await fetch(`https://stooq.com/q/d/l/?s=${encodeURIComponent(symbol)}&i=d`);
-  const text = await res.text();
-  const lines = text.trim().split("\n");
-  if (lines.length < 2 || !lines[0].startsWith("Date")) throw new Error("Keine Daten");
-  const rows = lines.slice(1).map(l => { const c = l.split(","); return { close: parseFloat(c[4]) }; })
-    .filter(r => !isNaN(r.close));
-  if (!rows.length) throw new Error("Keine Daten");
-  return { last: rows[rows.length-1].close, closes: rows.map(r => r.close) };
-}
-async function fetchFearGreed() {
-  const res = await fetch("https://api.alternative.me/fng/?limit=1");
-  const j = await res.json();
-  return parseInt(j.data[0].value, 10);
-}
-
-/* ================= TAB 1: MAKRO-AMPEL ================= */
-function MacroTab({ macro, setMacro }) {
-  const [loading, setLoading] = useState(false);
-  const [msg, setMsg] = useState("");
-
-  const loadMacro = async () => {
-    setLoading(true); setMsg("");
-    try {
-      const [vix, fg, spx] = await Promise.all([
-        fetchStooqLast("^vix"), fetchFearGreed(), fetchStooqLast("^spx")
-      ]);
-      const sma200 = spx.closes.slice(-200).reduce((a,b)=>a+b,0) / Math.min(200, spx.closes.length);
-      setMacro(m => ({ ...m, vix: vix.last, fg, auto: true,
-        above200: spx.last > sma200, spxLast: spx.last, sma200 }));
-      setMsg("Automatisch aktualisiert (Stooq / alternative.me)");
-    } catch(e) {
-      setMacro(m => ({ ...m, auto: false }));
-      setMsg("Automatik fehlgeschlagen – bitte manuell einstellen.");
+/* ---------- Watchlist Auto ---------- */
+async function fetchAuto(item){
+  S.fetching = item.id; render();
+  try {
+    if (S.keys.finnhub) {
+      const q = await (await fetch('https://finnhub.io/api/v1/quote?symbol='+item.symbol+'&token='+S.keys.finnhub)).json();
+      if (q.c) updItem(item.id, { price:q.c });
     }
-    setLoading(false);
-  };
-
-  useEffect(() => { if (!macro.loadedOnce) { setMacro(m => ({...m, loadedOnce:true})); loadMacro(); } }, []);
-
-  const score =
-    (macro.vix > 25 ? 1 : macro.vix < 17 ? -1 : 0) +
-    (macro.fg <= 25 ? 1 : macro.fg >= 75 ? -1 : 0) +
-    (macro.above200 ? 1 : -1);
-
-  const status = score >= 2
-    ? { c:"emerald", t:"GRÜN – Kaufumfeld / Panik-Chance", d:"Angst ist hoch oder Trend intakt. Zeit, die Watchlist abzuarbeiten.", icon:"trending-up" }
-    : score <= -2
-    ? { c:"red", t:"ROT – Überhitzt / Vorsicht", d:"Sorglosigkeit oder Trendbruch. Finger weg vom Kauf-Button.", icon:"flame" }
-    : { c:"amber", t:"GELB – Abwarten / Neutral", d:"Kein klares Signal. Kein Trade erzwingen.", icon:"pause" };
-
-  const cardBg = { emerald:"from-emerald-950 to-emerald-900 border-emerald-600",
-                   amber:"from-amber-950 to-amber-900 border-amber-600",
-                   red:"from-red-950 to-red-900 border-red-600" }[status.c];
-
-  return (
-    <div className="pb-4">
-      {/* Status-Karte */}
-      <div className={`rounded-3xl border-2 ${cardBg} bg-gradient-to-br p-6 mb-4`}>
-        <div className="flex items-center gap-3 mb-2">
-          <Icon name={status.icon} size={30} className={`text-${status.c}-400`} />
-          <div className={`text-xl font-bold text-${status.c}-300 leading-tight`}>{status.t}</div>
-        </div>
-        <p className="text-gray-300 text-sm">{status.d}</p>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-          <div className="bg-black/40 rounded-xl p-2">
-            <div className="text-[10px] text-gray-400 uppercase">VIX</div>
-            <div className="text-lg font-bold text-gray-100">{macro.vix ?? "–"}</div>
-          </div>
-          <div className="bg-black/40 rounded-xl p-2">
-            <div className="text-[10px] text-gray-400 uppercase">F&G</div>
-            <div className="text-lg font-bold text-gray-100">{macro.fg ?? "–"}</div>
-          </div>
-          <div className="bg-black/40 rounded-xl p-2">
-            <div className="text-[10px] text-gray-400 uppercase">S&P vs. SMA200</div>
-            <div className={`text-lg font-bold ${macro.above200 ? "text-emerald-400" : "text-red-400"}`}>
-              {macro.above200 == null ? "–" : macro.above200 ? "ÜBER" : "UNTER"}</div>
-          </div>
-        </div>
-      </div>
-
-      <button onClick={loadMacro} disabled={loading}
-        className="w-full mb-3 py-4 rounded-2xl bg-gray-800 text-gray-200 font-medium flex items-center justify-center gap-2 active:bg-gray-700 disabled:opacity-50">
-        <Icon name={loading ? "loader-2" : "refresh-cw"} size={19} className={loading ? "animate-spin" : ""} />
-        {loading ? "Lade…" : "Makro-Daten aktualisieren"}
-      </button>
-      {msg && <p className="text-xs text-gray-500 text-center mb-3">{msg}</p>}
-
-      {!macro.auto && (
-        <p className="text-xs text-amber-500/90 bg-amber-950/40 border border-amber-900 rounded-xl p-3 mb-3">
-          Manueller Modus: Werte unten per Slider/Schalter einstellen.
-        </p>
-      )}
-
-      <SectionCard title="VIX – Angstbarometer" icon="activity">
-        <div className="flex items-baseline justify-between mb-2">
-          <span className="text-3xl font-bold text-gray-100">{macro.vix ?? 20}</span>
-          <span className={`text-xs font-medium px-2 py-1 rounded-lg ${
-            macro.vix > 25 ? "bg-emerald-900 text-emerald-300" :
-            macro.vix < 17 ? "bg-red-900 text-red-300" : "bg-gray-800 text-gray-400"}`}>
-            {macro.vix > 25 ? "Panik-Chance" : macro.vix < 17 ? "Sorglos" : "Neutral"}
-          </span>
-        </div>
-        <input type="range" min="10" max="45" step="0.5" value={macro.vix ?? 20}
-          onChange={e => setMacro(m => ({...m, vix: parseFloat(e.target.value)}))} className="w-full" />
-        <div className="flex justify-between text-[10px] text-gray-500 mt-1">
-          <span>&lt;17 Sorglos</span><span>17–25 Neutral</span><span>&gt;25 Panik</span>
-        </div>
-      </SectionCard>
-
-      <SectionCard title="Fear & Greed Index" icon="gauge">
-        <div className="flex items-baseline justify-between mb-2">
-          <span className="text-3xl font-bold text-gray-100">{macro.fg ?? 50}</span>
-          <span className={`text-xs font-medium px-2 py-1 rounded-lg ${
-            macro.fg <= 25 ? "bg-emerald-900 text-emerald-300" :
-            macro.fg >= 75 ? "bg-red-900 text-red-300" : "bg-gray-800 text-gray-400"}`}>
-            {macro.fg <= 25 ? "Extreme Angst" : macro.fg >= 75 ? "Extreme Gier" : "Neutral"}
-          </span>
-        </div>
-        <input type="range" min="0" max="100" step="1" value={macro.fg ?? 50}
-          onChange={e => setMacro(m => ({...m, fg: parseInt(e.target.value)}))} className="w-full" />
-        <div className="flex justify-between text-[10px] text-gray-500 mt-1">
-          <span>0 Angst</span><span>50</span><span>100 Gier</span>
-        </div>
-      </SectionCard>
-
-      <SectionCard title="S&P 500 Trend (200-Tage-Linie)" icon="line-chart"
-        right={macro.spxLast && <span className="text-[10px] text-gray-500">{macro.spxLast.toFixed(0)} / SMA {macro.sma200?.toFixed(0)}</span>}>
-        <div className="grid grid-cols-2 gap-2 mt-1">
-          <button onClick={() => setMacro(m => ({...m, above200: true}))}
-            className={`py-4 rounded-xl font-medium text-sm border-2 active:scale-95 transition ${
-              macro.above200 ? "bg-emerald-950 border-emerald-600 text-emerald-300" : "bg-gray-900 border-gray-800 text-gray-500"}`}>
-            Über 200-Tage-Linie
-          </button>
-          <button onClick={() => setMacro(m => ({...m, above200: false}))}
-            className={`py-4 rounded-xl font-medium text-sm border-2 active:scale-95 transition ${
-              macro.above200 === false ? "bg-red-950 border-red-600 text-red-300" : "bg-gray-900 border-gray-800 text-gray-500"}`}>
-            Unter 200-Tage-Linie
-          </button>
-        </div>
-      </SectionCard>
-    </div>
-  );
-}
-
-/* ================= TAB 2: WATCHLIST ================= */
-function WatchlistTab({ list, setList, keys, setSettingsOpen }) {
-  const [addOpen, setAddOpen] = useState(false);
-  const [sym, setSym] = useState(""); const [name, setName] = useState("");
-  const [fetching, setFetching] = useState(null);
-  const full = list.length >= 6;
-
-  const addItem = () => {
-    if (!sym.trim() || full) return;
-    setList(l => [...l, { id: Date.now(), symbol: sym.trim().toUpperCase(), name: name.trim() || sym.trim().toUpperCase(),
-      kgv: "", growth: "", fcf: null, price: null, rsi: "", rsiMA: "", cross: "none", addedAt: Date.now() }]);
-    setSym(""); setName(""); setAddOpen(false);
-  };
-
-  const upd = (id, patch) => setList(l => l.map(i => i.id === id ? { ...i, ...patch } : i));
-  const del  = (id) => setList(l => l.filter(i => i.id !== id));
-
-  /* Automatik: Finnhub-Kurs + Alpha-Vantage-RSI (4h/60min) */
-  const fetchAuto = async (item) => {
-    setFetching(item.id);
-    try {
-      if (keys.finnhub) {
-        const r = await fetch(`https://finnhub.io/api/v1/quote?symbol=${item.symbol}&token=${keys.finnhub}`);
-        const q = await r.json();
-        if (q.c) upd(item.id, { price: q.c });
-      }
-      if (keys.av) {
-        const r = await fetch(`https://www.alphavantage.co/query?function=RSI&symbol=${item.symbol}&interval=60min&time_period=14&series_type=close&apikey=${keys.av}`);
-        const j = await r.json();
-        const series = j["Technical Analysis: RSI"];
-        if (series) {
-          const keysT = Object.keys(series).sort();
-          const vals = keysT.map(k => parseFloat(series[k].RSI)).filter(v => !isNaN(v));
-          if (vals.length >= 11) {
-            const sma = (arr) => arr.slice(-10).reduce((a,b)=>a+b,0)/10;
-            const last = vals[vals.length-1], prev = vals[vals.length-2];
-            const lSma = sma(vals), pSma = sma(vals.slice(0,-1));
-            const cross = prev <= pSma && last > lSma ? "up" : prev >= pSma && last < lSma ? "down" : "none";
-            upd(item.id, { rsi: +last.toFixed(1), rsiMA: +lSma.toFixed(1), cross });
-          }
+    if (S.keys.av) {
+      const url = 'https://www.alphavantage.co/query?function=RSI&symbol='+item.symbol+'&interval=60min&time_period=14&series_type=close&apikey='+S.keys.av;
+      const j = await (await fetch(url)).json();
+      const series = j['Technical Analysis: RSI'];
+      if (series) {
+        const vals = Object.keys(series).sort().map(k => parseFloat(series[k].RSI)).filter(v=>!isNaN(v));
+        if (vals.length >= 11) {
+          const sma = a => a.slice(-10).reduce((x,y)=>x+y,0)/10;
+          const last = vals[vals.length-1], prev = vals[vals.length-2];
+          const lSma = sma(vals), pSma = sma(vals.slice(0,-1));
+          const cross = (prev <= pSma && last > lSma) ? 'up' : (prev >= pSma && last < lSma) ? 'down' : 'none';
+          updItem(item.id, { rsi:+last.toFixed(1), rsiMA:+lSma.toFixed(1), cross });
         }
       }
-    } catch(e) {}
-    setFetching(null);
-  };
+    }
+  } catch(e) {}
+  S.fetching = null; render();
+}
 
-  return (
-    <div className="pb-4">
-      <div className="flex items-center justify-between mb-3">
-        <div className="text-sm text-gray-400">Plätze belegt: <span className={full ? "text-red-400 font-bold" : "text-gray-200 font-bold"}>{list.length} / 6</span></div>
-        <button onClick={() => setSettingsOpen(true)} className="text-xs text-gray-500 underline active:text-gray-300">API-Keys für Automatik</button>
-      </div>
+/* ---------- Aktionen ---------- */
+function setTab(n){ S.tab = n; render(); }
+function setMacro(p){ Object.assign(S.macro, p); persist(); render(); }
+function setCheck(k){ S.check[k] = !S.check[k]; persist(); render(); }
+function selectItem(id){ S.selId = id; render(); }
+function updItem(id, patch){ const i = S.list.find(x=>x.id===id); if(i) Object.assign(i, patch); persist(); render(); }
+function delItem(id){ S.list = S.list.filter(x=>x.id!==id); if(S.selId===id) S.selId = S.list[0]?.id ?? null; persist(); render(); }
+function openAdd(){ S.addOpen = true; render(); }
+function closeAdd(){ S.addOpen = false; S.addSym=''; S.addName=''; render(); }
+function doAdd(){
+  if (!S.addSym.trim() || S.list.length >= 6) return;
+  const sy = S.addSym.trim().toUpperCase();
+  S.list.push({ id:Date.now(), symbol:sy, name:S.addName.trim()||sy, kgv:'', growth:'', fcf:null,
+    price:null, rsi:'', rsiMA:'', cross:'none', addedAt:Date.now() });
+  closeAdd();
+}
+function openSettings(){
+  document.getElementById('keyFh').value = S.keys.finnhub || '';
+  document.getElementById('keyAv').value = S.keys.av || '';
+  document.getElementById('settingsModal').style.display = 'flex';
+}
+function closeSettings(){ document.getElementById('settingsModal').style.display = 'none'; }
+function saveKeys(){
+  S.keys = { finnhub: document.getElementById('keyFh').value.trim(), av: document.getElementById('keyAv').value.trim() };
+  persist(); closeSettings();
+}
+function clearKeys(){ S.keys = {finnhub:'',av:''}; persist(); closeSettings(); }
 
-      {full && (
-        <p className="text-xs text-amber-500/90 bg-amber-950/40 border border-amber-900 rounded-xl p-3 mb-3">
-          One-in-One-out: Erst einen alten Wert löschen, bevor ein neuer hinzukommt.
-        </p>
-      )}
+/* ---------- Rendering ---------- */
+function toggleHTML(on, fn){ return '<button class="sw '+(on?'on':'')+'" onclick="'+fn+'"></button>'; }
 
-      <button onClick={() => !full && setAddOpen(true)} disabled={full}
-        className="w-full mb-4 py-4 rounded-2xl border-2 border-dashed font-medium flex items-center justify-center gap-2 active:scale-95 transition disabled:opacity-30 disabled:border-gray-800 border-gray-600 text-gray-300">
-        <Icon name="plus" size={20} /> Hinzufügen
-      </button>
+function renderNav(){
+  const t = [['Makro','&#127960;&#65039;'],['Watchlist','&#128203;'],['Freigabe','&#128274;']];
+  document.getElementById('nav').innerHTML = t.map((x,i) =>
+    '<button class="'+(S.tab===i+1?'on':'')+'" onclick="setTab('+(i+1)+')"><span class="ic">'+x[1]+'</span>'+x[0]+'</button>').join('');
+}
 
-      {addOpen && (
-        <div className="bg-gray-950 border border-gray-800 rounded-2xl p-4 mb-4">
-          <div className="flex gap-2 mb-3">
-            <NumField label="Symbol" value={sym} onChange={setSym} placeholder="z. B. NVDA" />
-            <NumField label="Name (optional)" value={name} onChange={setName} placeholder="Name" />
-          </div>
-          <div className="flex gap-2">
-            <button onClick={addItem} className="flex-1 py-3 rounded-xl bg-emerald-800 text-emerald-100 font-medium active:bg-emerald-700">Speichern</button>
-            <button onClick={() => setAddOpen(false)} className="flex-1 py-3 rounded-xl bg-gray-800 text-gray-300 active:bg-gray-700">Abbrechen</button>
-          </div>
+function renderMacro(){
+  const m = S.macro;
+  const score = (m.vix>25?1:m.vix<17?-1:0) + (m.fg<=25?1:m.fg>=75?-1:0) + (m.above200?1:-1);
+  const st = score>=2 ? {c:'g',t:'GRÜN – Kaufumfeld / Panik-Chance',d:'Angst ist hoch oder Trend intakt. Zeit, die Watchlist abzuarbeiten.',i:'&#128200;'}
+    : score<=-2 ? {c:'r',t:'ROT – Überhitzt / Vorsicht',d:'Sorglosigkeit oder Trendbruch. Finger weg vom Kauf-Button.',i:'&#128293;'}
+    : {c:'y',t:'GELB – Abwarten / Neutral',d:'Kein klares Signal. Kein Trade erzwingen.',i:'&#9208;&#65039;'};
+  const vixPill = m.vix>25 ? '<span class="pill panic">Panik-Chance</span>' : m.vix<17 ? '<span class="pill care">Sorglos</span>' : '<span class="pill">Neutral</span>';
+  const fgPill = m.fg<=25 ? '<span class="pill panic">Extreme Angst</span>' : m.fg>=75 ? '<span class="pill greed">Extreme Gier</span>' : '<span class="pill">Neutral</span>';
+  return `
+  <div class="ampel ${st.c}">
+    <div style="font-size:${st.i?'22':'0'}px;margin-bottom:4px">${st.i}</div>
+    <div class="t">${st.t}</div><p>${st.d}</p>
+    <div class="stats">
+      <div class="stat"><span>VIX</span><b>${m.vix ?? '–'}</b></div>
+      <div class="stat"><span>F&amp;G</span><b>${m.fg ?? '–'}</b></div>
+      <div class="stat"><span>S&amp;P vs SMA200</span><b style="color:${m.above200?'#34d399':'#f87171'}">${m.above200==null?'–':m.above200?'ÜBER':'UNTER'}</b></div>
+    </div>
+  </div>
+  <button class="btn btn-dark" onclick="loadMacro()" ${S.loading?'disabled':''}>${S.loading?'Lade…':'&#8635; Makro-Daten aktualisieren'}</button>
+  ${S.msg?'<p class="note">'+esc(S.msg)+'</p>':''}
+  ${!m.auto?'<div class="hint">Manueller Modus: Werte unten per Slider/Schalter einstellen.</div>':''}
+  <div class="card"><h3>&#128308; VIX – Angstbarometer</h3>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <span class="bignum">${m.vix ?? 20}</span>${vixPill}</div>
+    <input type="range" min="10" max="45" step="0.5" value="${m.vix ?? 20}" oninput="setMacro({vix:parseFloat(this.value)})">
+    <div class="sliderrow"><span>&lt;17 Sorglos</span><span>17–25 Neutral</span><span>&gt;25 Panik</span></div>
+  </div>
+  <div class="card"><h3>&#129327; Fear &amp; Greed Index</h3>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <span class="bignum">${m.fg ?? 50}</span>${fgPill}</div>
+    <input type="range" min="0" max="100" step="1" value="${m.fg ?? 50}" oninput="setMacro({fg:parseInt(this.value)})">
+    <div class="sliderrow"><span>0 Angst</span><span>50</span><span>100 Gier</span></div>
+  </div>
+  <div class="card"><h3>&#128200; S&amp;P 500 Trend (200-Tage-Linie)
+    ${m.spxLast?'<span class="tiny" style="float:right">'+m.spxLast.toFixed(0)+' / SMA '+m.sma200.toFixed(0)+'</span>':''}</h3>
+    <div class="grid2">
+      <button class="opt ${m.above200?'on-g':''}" onclick="setMacro({above200:true})">Über 200-Tage-Linie</button>
+      <button class="opt ${m.above200===false?'on-r':''}" onclick="setMacro({above200:false})">Unter 200-Tage-Linie</button>
+    </div>
+  </div>`;
+}
+
+function renderWatchlist(){
+  const full = S.list.length >= 6;
+  let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+    <div class="sub" style="font-size:13px">Plätze belegt: <b style="color:${full?'#f87171':'#e5e7eb'}">${S.list.length} / 6</b></div>
+    <button class="link" onclick="openSettings()">API-Keys für Automatik</button></div>`;
+  if (full) h += '<div class="hint">One-in-One-out: Erst einen alten Wert löschen, bevor ein neuer hinzukommt.</div>';
+  h += `<button class="btn btn-open" onclick="openAdd()" ${full?'disabled':''}>&#10133; Hinzufügen</button>`;
+  if (S.addOpen) h += `<div class="card">
+    <div class="row">
+      <div class="field"><label>Symbol</label><input id="addSym" value="${esc(S.addSym)}" placeholder="z. B. NVDA"></div>
+      <div class="field"><label>Name (optional)</label><input id="addName" value="${esc(S.addName)}" placeholder="Name"></div>
+    </div>
+    <div class="grid2">
+      <button class="btn btn-green" style="margin-bottom:0" onclick="S.addSym=document.getElementById('addSym').value;S.addName=document.getElementById('addName').value;doAdd()">Speichern</button>
+      <button class="btn btn-dark" style="margin-bottom:0" onclick="closeAdd()">Abbrechen</button>
+    </div></div>`;
+
+  h += S.list.map(it => {
+    const fundOk = it.fcf===true && parseFloat(it.growth)>10 && it.kgv!=='' && !isNaN(parseFloat(it.kgv));
+    const sellSig = parseFloat(it.rsi)>65 && it.cross==='down';
+    const ready = fundOk && (it.cross==='up' || sellSig);
+    const hrs = (Date.now()-it.addedAt)/36e5;
+    return `<div class="card">
+      <div class="headrow"><div><b>${esc(it.symbol)}${it.price?'<span class="px">'+Number(it.price).toLocaleString('de-DE',{maximumFractionDigits:2})+' $</span>':''}</b>
+        <div class="sub">${esc(it.name)}</div></div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="pill ${ready?'ok':''}">${ready?'BEREIT FÜR CHECKLISTE':'NUR BEOBACHTEN'}</span>
+          <button class="del" onclick="delItem(${it.id})">&#128465;&#65039;</button></div></div>
+      <div class="tiny">Auf Watchlist seit ${hrs<48?Math.round(hrs)+' h':Math.floor(hrs/24)+' T.'}</div>
+      <div class="sect"><h4>&#127970; Fundamental-Check</h4>
+        <div class="row">
+          <div class="field"><label>KGV</label><input type="number" inputmode="decimal" value="${esc(it.kgv)}" placeholder="–" oninput="updItem(${it.id},{kgv:this.value})"></div>
+          <div class="field"><label>Umsatzwachstum %</label><input type="number" inputmode="decimal" value="${esc(it.growth)}" placeholder=">10?" oninput="updItem(${it.id},{growth:this.value})"></div>
         </div>
-      )}
-
-      {list.map(item => {
-        const fundOk = item.fcf === true && parseFloat(item.growth) > 10 && item.kgv !== "" && !isNaN(parseFloat(item.kgv));
-        const sellSig = parseFloat(item.rsi) > 65 && item.cross === "down";
-        const ready = fundOk && (item.cross === "up" || sellSig);
-        const hours = (Date.now() - item.addedAt) / 36e5;
-        return (
-          <div key={item.id} className="bg-gray-950 border border-gray-800 rounded-2xl p-4 mb-3">
-            {/* Kopf */}
-            <div className="flex items-center justify-between mb-1">
-              <div>
-                <div className="text-lg font-bold text-gray-100 flex items-center gap-2">
-                  {item.symbol}
-                  {item.price && <span className="text-xs font-normal text-gray-400">{Number(item.price).toLocaleString("de-DE",{maximumFractionDigits:2})} $</span>}
-                </div>
-                <div className="text-xs text-gray-500">{item.name}</div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`text-[10px] font-bold px-2 py-1.5 rounded-lg ${
-                  ready ? "bg-emerald-900 text-emerald-300" : "bg-gray-800 text-gray-400"}`}>
-                  {ready ? "BEREIT FÜR CHECKLISTE" : "NUR BEOBACHTEN"}
-                </span>
-                <button onClick={() => del(item.id)} className="p-2 text-gray-600 active:text-red-400"><Icon name="trash-2" size={18} /></button>
-              </div>
-            </div>
-            <div className="text-[10px] text-gray-600 mb-3">Auf Watchlist seit {hours < 48 ? `${Math.round(hours)} h` : `${Math.floor(hours/24)} T.`}</div>
-
-            {/* Fundamental-Check */}
-            <div className="border-t border-gray-900 pt-2">
-              <div className="text-[11px] uppercase tracking-wide text-gray-500 mb-2 flex items-center gap-1"><Icon name="building-2" size={13}/> Fundamental-Check</div>
-              <div className="flex gap-2 mb-2">
-                <NumField label="KGV" value={item.kgv} onChange={v => upd(item.id,{kgv:v})} placeholder="–" />
-                <NumField label="Umsatzwachstum %" value={item.growth} onChange={v => upd(item.id,{growth:v})} placeholder=">10?" suffix="%" />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => upd(item.id,{fcf: item.fcf === true ? null : true})}
-                  className={`py-3 rounded-xl text-sm font-medium border-2 active:scale-95 transition ${
-                    item.fcf === true ? "bg-emerald-950 border-emerald-600 text-emerald-300" : "bg-gray-900 border-gray-800 text-gray-500"}`}>
-                  FCF positiv
-                </button>
-                <button onClick={() => upd(item.id,{fcf: item.fcf === false ? null : false})}
-                  className={`py-3 rounded-xl text-sm font-medium border-2 active:scale-95 transition ${
-                    item.fcf === false ? "bg-red-950 border-red-600 text-red-300" : "bg-gray-900 border-gray-800 text-gray-500"}`}>
-                  FCF negativ
-                </button>
-              </div>
-              {fundOk && <p className="text-[11px] text-emerald-500 mt-2 flex items-center gap-1"><Icon name="check-circle-2" size={13}/> Fundamentaldaten ok (KGV, Wachstum &gt;10%, FCF+)</p>}
-            </div>
-
-            {/* Technik-Trigger */}
-            <div className="border-t border-gray-900 mt-3 pt-2">
-              <div className="flex items-center justify-between mb-2">
-                <div className="text-[11px] uppercase tracking-wide text-gray-500 flex items-center gap-1"><Icon name="candlestick-chart" size={13}/> Technik-Trigger (4h)</div>
-                <button onClick={() => fetchAuto(item)} disabled={!!fetching}
-                  className="text-[11px] text-gray-400 underline active:text-gray-200 disabled:opacity-40">
-                  {fetching === item.id ? "Lade…" : "Auto laden"}
-                </button>
-              </div>
-              <div className="flex gap-2 mb-2">
-                <NumField label="RSI (4h)" value={item.rsi} onChange={v => upd(item.id,{rsi:v})} placeholder="–" />
-                <NumField label="RSI-MA (gelbe Linie)" value={item.rsiMA} onChange={v => upd(item.id,{rsiMA:v})} placeholder="–" />
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {[["none","Kein Signal"],["up","Kreuzung von unten"],["down","Kreuzung von oben"]].map(([v,t]) => (
-                  <button key={v} onClick={() => upd(item.id,{cross:v})}
-                    className={`py-3 px-1 rounded-xl text-[11px] font-medium border-2 leading-tight active:scale-95 transition ${
-                      item.cross === v
-                        ? v === "up" ? "bg-emerald-950 border-emerald-600 text-emerald-300"
-                        : v === "down" ? "bg
+        <div class="grid2">
