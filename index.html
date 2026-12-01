@@ -26,12 +26,13 @@
   .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:16px; }
   .stat { background:rgba(0,0,0,.45); border-radius:12px; padding:8px; text-align:center; }
   .stat b { font-size:17px; display:block; } .stat span { font-size:9px; color:#9ca3af; text-transform:uppercase; }
-  .btn { width:100%; padding:16px; border-radius:16px; border:none; font-size:15px; font-weight:600;
-    cursor:pointer; margin-bottom:12px; }
+  .btn { width:100%; padding:15px; border-radius:16px; border:none; font-size:14px; font-weight:600;
+    cursor:pointer; margin-bottom:12px; display:inline-block; text-align:center; text-decoration:none; }
   .btn:active { transform:scale(.97); }
   .btn:disabled { opacity:.4; cursor:not-allowed; }
   .btn-dark { background:#1f2937; color:#e5e7eb; }
   .btn-green { background:#065f46; color:#d1fae5; }
+  .btn-blue { background:#1e3a8a; color:#dbeafe; }
   .btn-red { background:#7f1d1d; color:#fecaca; }
   .btn-big { padding:20px; border-radius:24px; font-size:18px; letter-spacing:.5px; }
   .btn-open { background:none; border:2px dashed #4b5563; color:#d1d5db; }
@@ -52,14 +53,15 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
   .grid3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
   .grid4 { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; }
-  .opt { padding:12px 6px; border-radius:12px; border:2px solid #1f2937; background:#030712; color:#6b7280;
-    font-size:11px; font-weight:600; cursor:pointer; text-align:center; line-height:1.2; }
+  .opt { padding:11px 6px; border-radius:12px; border:2px solid #1f2937; background:#030712; color:#6b7280;
+    font-size:11px; font-weight:600; cursor:pointer; text-align:center; line-height:1.25; }
   .opt.on-g { border-color:#059669; background:#022c22; color:#6ee7b7; }
   .opt.on-r { border-color:#dc2626; background:#2d0606; color:#fca5a5; }
   .opt.on-n { border-color:#4b5563; background:#1f2937; color:#d1d5db; }
+  .opt.on-b { border-color:#2563eb; background:#172554; color:#93c5fd; }
   .field label { font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:#6b7280; display:block; margin-bottom:4px; }
-  .field input { width:100%; background:#111827; border:1px solid #1f2937; border-radius:12px; padding:12px;
-    color:#e5e7eb; font-size:15px; outline:none; }
+  .field input { width:100%; background:#111827; border:1px solid #1f2937; border-radius:12px; padding:11px;
+    color:#e5e7eb; font-size:14px; outline:none; }
   .row { display:flex; gap:8px; margin-bottom:8px; }
   .row .field { flex:1; min-width:0; }
   .sw { width:56px; height:32px; border-radius:99px; background:#374151; position:relative; flex-shrink:0;
@@ -77,7 +79,7 @@
   .nav button .ic { font-size:18px; }
   .nav button.on { color:#34d399; }
   .hint { font-size:12px; color:#fbbf24; background:#1c1205; border:1px solid #713f12; border-radius:12px;
-    padding:12px; margin-bottom:12px; }
+    padding:12px; margin-bottom:12px; line-height:1.4; }
   .note { font-size:11px; color:#6b7280; text-align:center; margin-bottom:12px; }
   .okline { font-size:11px; color:#34d399; margin-top:8px; }
   .redline { font-size:11px; color:#f87171; margin-top:8px; }
@@ -95,10 +97,13 @@
   .sect h4 { font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:#6b7280; margin-bottom:8px; }
   .mini { font-size:11px; color:#9ca3af; text-decoration:underline; background:none; border:none; cursor:pointer; }
   .tagrow { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0; }
-  .metrics { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; background:#0b1120; padding:8px; border-radius:10px; margin-top:8px; }
+  .metrics { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:4px; background:#0b1120; padding:8px; border-radius:10px; margin-top:8px; }
   .metrics div { text-align:center; }
   .metrics span { display:block; font-size:9px; color:#6b7280; text-transform:uppercase; }
-  .metrics b { font-size:12px; color:#e5e7eb; }
+  .metrics b { font-size:11px; color:#e5e7eb; }
+  .fv-box { background:#090d16; border:1px solid #1e3a8a; border-radius:14px; padding:12px; margin-bottom:12px; }
+  .fv-tags { display:flex; flex-wrap:wrap; gap:4px; margin:8px 0; }
+  .fv-tag { font-size:10px; background:#111827; border:1px solid #1f2937; color:#93c5fd; padding:3px 7px; border-radius:6px; }
 </style>
 </head>
 <body>
@@ -115,7 +120,7 @@
   <div class="sheet">
     <div class="grab"></div>
     <h2 style="font-size:18px;margin-bottom:8px">Einstellungen</h2>
-    <p class="sub" style="margin-bottom:16px">Optional. VIX, Fear &amp; Greed und der Scanner laufen über optimierte Live-Feeds. Slider sind jederzeit manuell verstellbar.</p>
+    <p class="sub" style="margin-bottom:16px">Optional. Ohne Keys laufen VIX, Fear &amp; Greed und der Swing-Scanner über kostenlose Live-Feeds. Slider sind jederzeit manuell anpassbar.</p>
     <div class="field" style="margin-bottom:12px"><label>Finnhub API-Key (Kurse)</label>
       <input id="keyFh" placeholder="xxxxxxxxxxxxxxxx"></div>
     <div class="field" style="margin-bottom:16px"><label>Alpha Vantage API-Key (RSI 4h)</label>
@@ -131,42 +136,69 @@ function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 const DEFAULTS = [
-  { id:1, symbol:"CRWD", name:"CrowdStrike", kgv:"", growth:"", fcf:null, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-3*864e5 },
+  { id:1, symbol:"CRWD", name:"CrowdStrike", kgv:"75", growth:"29", fcf:true, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-3*864e5 },
   { id:2, symbol:"IS04.DE", name:"iShares TecDAX", kgv:"", growth:"", fcf:null, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-864e5 },
-  { id:3, symbol:"ZTS", name:"Zoetis", kgv:"", growth:"", fcf:null, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-36e5 }
+  { id:3, symbol:"ZTS", name:"Zoetis", kgv:"29", growth:"11", fcf:true, price:null, rsi:"", rsiMA:"", cross:"none", addedAt:Date.now()-36e5 }
 ];
 
+/* Exakte Finviz Swing-Trading Presets inkl. echter Finviz-Filtercodes */
+const FINVIZ_PRESETS = {
+  pullback: {
+    label: "Trend-Pullback (SMA50)",
+    desc: "Starker Aufwärtstrend, aktuell gesunder Rücksetzer ohne Überhitzung – ideal für Swing-Einstiege.",
+    filters: "cap_midover,sh_avgvol_o500,sh_price_o10,ta_sma200_pa,ta_sma50_pa,ta_sma200_sb50,ta_rsi_nob60,ta_volatility_wo4",
+    tags: ["MidCap+", "Vol > 500k", "Kurs > SMA50 & 200", "SMA50 > SMA200", "RSI < 60", "Vola > 4%"]
+  },
+  breakout: {
+    label: "Momentum-Ausbruch",
+    desc: "Marktführer nahe 52W-Hoch mit hohem Relativ-Volumen und starkem Quartalswachstum.",
+    filters: "cap_midover,sh_avgvol_o750,sh_relvol_o1.5,ta_highlow52w_0to10-bhx,ta_sma50_pa,fa_salesqoq_o15,ta_volatility_wo4",
+    tags: ["MidCap+", "RelVol > 1.5", "0-10% unter 52W-Hoch", "Umsatz QoQ > 15%", "Vola > 4%"]
+  },
+  turnaround: {
+    label: "Überverkaufter Rebound",
+    desc: "Langfristiger Aufwärtstrend (>SMA200), aber kurzfristig überverkauft (RSI < 40) mit Gewinnwachstum.",
+    filters: "cap_midover,sh_avgvol_o500,ta_sma200_pa,ta_rsi_os40,fa_epsqoq_pos,ta_volatility_wo4",
+    tags: ["MidCap+", "Kurs > SMA200", "RSI < 40 (Überverkauft)", "EPS QoQ +", "Vola > 4%"]
+  }
+};
+
+/* Kuratiertes Swing-Trading Universum (US & DAX/Europa) */
 const UNIVERSE = [
-  { symbol:"NVDA", name:"NVIDIA", baseType:"trend", baseHorizon:"kurz", kgv:"42", growth:"78" },
-  { symbol:"MSFT", name:"Microsoft", baseType:"trend", baseHorizon:"lang", kgv:"34", growth:"16" },
-  { symbol:"AAPL", name:"Apple", baseType:"trend", baseHorizon:"lang", kgv:"33", growth:"6" },
-  { symbol:"AMZN", name:"Amazon", baseType:"trend", baseHorizon:"mittel", kgv:"38", growth:"12" },
-  { symbol:"META", name:"Meta Platforms", baseType:"trend", baseHorizon:"mittel", kgv:"26", growth:"19" },
-  { symbol:"GOOGL", name:"Alphabet", baseType:"trend", baseHorizon:"lang", kgv:"23", growth:"14" },
-  { symbol:"AVGO", name:"Broadcom", baseType:"trend", baseHorizon:"mittel", kgv:"36", growth:"44" },
-  { symbol:"CRWD", name:"CrowdStrike", baseType:"trend", baseHorizon:"kurz", kgv:"75", growth:"29" },
-  { symbol:"PLTR", name:"Palantir", baseType:"trend", baseHorizon:"kurz", kgv:"95", growth:"27" },
-  { symbol:"SAP.DE", name:"SAP SE", baseType:"trend", baseHorizon:"lang", kgv:"35", growth:"11" },
-  { symbol:"SIE.DE", name:"Siemens AG", baseType:"trend", baseHorizon:"lang", kgv:"18", growth:"8" },
-  { symbol:"RHM.DE", name:"Rheinmetall", baseType:"trend", baseHorizon:"kurz", kgv:"28", growth:"36" },
-  { symbol:"NVO", name:"Novo Nordisk", baseType:"turnaround", baseHorizon:"mittel", kgv:"24", growth:"24" },
-  { symbol:"ASML", name:"ASML Holding", baseType:"turnaround", baseHorizon:"lang", kgv:"31", growth:"18" },
-  { symbol:"ADBE", name:"Adobe", baseType:"turnaround", baseHorizon:"mittel", kgv:"27", growth:"11" },
-  { symbol:"ZTS", name:"Zoetis", baseType:"turnaround", baseHorizon:"lang", kgv:"29", growth:"11" },
-  { symbol:"UNH", name:"UnitedHealth", baseType:"turnaround", baseHorizon:"lang", kgv:"19", growth:"8" },
-  { symbol:"IFX.DE", name:"Infineon", baseType:"turnaround", baseHorizon:"kurz", kgv:"21", growth:"9" }
+  { symbol:"NVDA", name:"NVIDIA", baseHorizon:"kurz", kgv:"42", growth:"78" },
+  { symbol:"MSFT", name:"Microsoft", baseHorizon:"lang", kgv:"34", growth:"16" },
+  { symbol:"AMZN", name:"Amazon", baseHorizon:"mittel", kgv:"38", growth:"12" },
+  { symbol:"META", name:"Meta Platforms", baseHorizon:"mittel", kgv:"26", growth:"19" },
+  { symbol:"GOOGL", name:"Alphabet", baseHorizon:"lang", kgv:"23", growth:"14" },
+  { symbol:"AVGO", name:"Broadcom", baseHorizon:"mittel", kgv:"36", growth:"44" },
+  { symbol:"CRWD", name:"CrowdStrike", baseHorizon:"kurz", kgv:"75", growth:"29" },
+  { symbol:"PLTR", name:"Palantir", baseHorizon:"kurz", kgv:"95", growth:"27" },
+  { symbol:"PANW", name:"Palo Alto Networks", baseHorizon:"mittel", kgv:"48", growth:"15" },
+  { symbol:"NFLX", name:"Netflix", baseHorizon:"mittel", kgv:"41", growth:"15" },
+  { symbol:"AMD", name:"AMD", baseHorizon:"kurz", kgv:"45", growth:"18" },
+  { symbol:"UBER", name:"Uber Technologies", baseHorizon:"mittel", kgv:"32", growth:"16" },
+  { symbol:"SAP.DE", name:"SAP SE", baseHorizon:"lang", kgv:"35", growth:"11" },
+  { symbol:"RHM.DE", name:"Rheinmetall", baseHorizon:"kurz", kgv:"28", growth:"36" },
+  { symbol:"NVO", name:"Novo Nordisk", baseHorizon:"mittel", kgv:"24", growth:"24" },
+  { symbol:"ASML", name:"ASML Holding", baseHorizon:"lang", kgv:"31", growth:"18" },
+  { symbol:"ADBE", name:"Adobe", baseHorizon:"mittel", kgv:"27", growth:"11" },
+  { symbol:"CRM", name:"Salesforce", baseHorizon:"mittel", kgv:"32", growth:"11" },
+  { symbol:"ZTS", name:"Zoetis", baseHorizon:"lang", kgv:"29", growth:"11" },
+  { symbol:"UNH", name:"UnitedHealth", baseHorizon:"lang", kgv:"19", growth:"8" },
+  { symbol:"IFX.DE", name:"Infineon", baseHorizon:"kurz", kgv:"21", growth:"9" },
+  { symbol:"ADS.DE", name:"Adidas", baseHorizon:"kurz", kgv:"30", growth:"11" }
 ];
 
 const S = {
   tab: 1,
-  macro: load('bvp_macro', { vix:20, fg:50, above200:true, auto:false, spxLast:null, sma200:null, tnx:null, fgSource:'', lastUpdated:0 }),
+  macro: load('bvp_macro', { vix:20, fg:50, above200:true, auto:false, spxLast:null, sma200:null, fgSource:'', lastUpdated:0 }),
   list: load('bvp_watchlist', null) || DEFAULTS,
   check: load('bvp_check', {a:false,b:false,c:false,d:false, depotCap:10000, riskPct:1}),
   keys: load('bvp_keys', {finnhub:'', av:''}),
-  scanner: load('bvp_scanner', { items:[], updatedAt:null, horizon:'all', type:'all', lastUpdated:0 }),
+  scanner: load('bvp_scanner', { items:[], updatedAt:null, horizon:'all', type:'all', fvPreset:'pullback', lastUpdated:0 }),
   journal: load('bvp_journal', []),
   selId: null, addOpen: false, loading:false, scanLoading:false, msg:'', scanMsg:'', fetching:null,
-  addSym:'', addName:''
+  addSym:'', addName:'', fvImportSym:''
 };
 if (!S.selId && S.list.length) S.selId = S.list[0].id;
 
@@ -176,8 +208,8 @@ function persist(){
   save('bvp_scanner', S.scanner); save('bvp_journal', S.journal);
 }
 
-/* Superschweller & robuster Proxy-Abruf mit hartem Timeout */
-async function fetchWithTimeout(url, timeoutMs = 3000) {
+/* Robuster Proxy-Abruf mit hartem Timeout */
+async function fetchWithTimeout(url, timeoutMs = 2800) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -197,11 +229,11 @@ async function fetchWithProxy(targetUrl) {
   ];
   for (const makeUrl of proxies) {
     try {
-      const r = await fetchWithTimeout(makeUrl(targetUrl), 2500);
+      const r = await fetchWithTimeout(makeUrl(targetUrl), 2800);
       if (r) return r;
     } catch (e) {}
   }
-  throw new Error('Alle Proxies blockiert');
+  throw new Error('Blockiert');
 }
 
 async function yahooChart(sym) {
@@ -210,10 +242,14 @@ async function yahooChart(sym) {
   const j = await r.json();
   const res = j?.chart?.result?.[0];
   if (!res) throw new Error();
+  const q = res.indicators?.quote?.[0] || {};
+  const closes = (q.close || []).filter(v => typeof v === 'number' && !isNaN(v));
+  const highs = (q.high || []).filter(v => typeof v === 'number' && !isNaN(v));
+  const lows = (q.low || []).filter(v => typeof v === 'number' && !isNaN(v));
+  const vols = (q.volume || []).filter(v => typeof v === 'number' && !isNaN(v));
   const metaPrice = res.meta?.regularMarketPrice;
-  const closes = (res.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number' && !isNaN(v));
   const last = typeof metaPrice === 'number' ? metaPrice : closes[closes.length - 1];
-  return { last, closes };
+  return { last, closes, highs, lows, vols };
 }
 
 function calcRSI(closes, period = 14) {
@@ -243,10 +279,9 @@ async function loadMacro(force = false){
     const n = Math.min(200, spx.closes.length);
     const sma = spx.closes.slice(-n).reduce((a, b) => a + b, 0) / n;
     
-    // Fear & Greed direkt über alternativen Endpunkt ohne schweren Proxy
-    let fgVal = 50;
+    let fgVal = S.macro.fg || 50;
     try {
-      const fgr = await fetch('https://api.alternative.me/fng/?limit=1');
+      const fgr = await fetchWithTimeout('https://api.alternative.me/fng/?limit=1', 2500);
       const fgj = await fgr.json();
       fgVal = parseInt(fgj.data[0].value, 10);
     } catch(e) {}
@@ -255,29 +290,29 @@ async function loadMacro(force = false){
       ...S.macro,
       vix: +vix.last.toFixed(2),
       fg: fgVal,
-      fgSource: 'Crypto/Market F&G',
       auto: true,
       above200: spx.last > sma,
       spxLast: spx.last,
       sma200: sma,
       lastUpdated: now
     };
-    S.msg = 'Live-Daten erfolgreich aktualisiert';
+    S.msg = 'Live-Daten aktualisiert (' + new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) + ' Uhr)';
   } catch (e) {
-    S.msg = 'Live-Abruf blockiert – Slider & Schalter sind voll funktionsfähig.';
+    S.msg = 'Live-Abruf aktuell blockiert – Slider & Schalter sind manuell nutzbar.';
   }
   S.loading = false;
   persist();
   render();
 }
 
+/* Swing-Trading Live-Scanner (prüft ADR%, RelVol, SMA50/200 & RSI) */
 async function runScanner(force = false) {
   const now = Date.now();
   if (!force && S.scanner.items.length && (now - S.scanner.lastUpdated < 20 * 60 * 1000)) return;
   if (S.scanLoading) return;
 
   S.scanLoading = true;
-  S.scanMsg = 'Scanne Märkte (Trend & Turnaround)…';
+  S.scanMsg = 'Filtere Swing-Kandidaten (ADR%, RelVol, SMA & RSI)…';
   render();
 
   const results = [];
@@ -289,6 +324,7 @@ async function runScanner(force = false) {
         const c = d.closes;
         if (c.length < 50) return null;
         const last = d.last;
+        const sma20 = c.slice(-20).reduce((a, b) => a + b, 0) / 20;
         const sma50 = c.slice(-50).reduce((a, b) => a + b, 0) / 50;
         const n200 = Math.min(200, c.length);
         const sma200 = c.slice(-n200).reduce((a, b) => a + b, 0) / n200;
@@ -296,18 +332,66 @@ async function runScanner(force = false) {
         const drawdown = ((last - high52) / high52) * 100;
         const rsi = calcRSI(c, 14);
 
-        let type = null, horizon = u.baseHorizon, setupLabel = '', score = 0;
-        if (last > sma200 && last > sma50 && rsi >= 48 && rsi <= 72 && drawdown > -15) {
-          type = 'trend';
-          score = rsi > 60 ? 92 : 86;
-          setupLabel = rsi > 60 ? 'Momentum-Ausbruch nahe Hoch' : 'Intakter Aufwärtstrend über SMA50';
-        } else if (drawdown <= -10 && (last > sma50 || rsi <= 45)) {
-          type = 'turnaround';
-          score = 85;
-          setupLabel = 'Bodenbildung / Value-Rücksetzer ' + Math.abs(drawdown).toFixed(0) + '% unter Hoch';
+        // Average Daily Range (ADR %) der letzten 14 Tage (wichtig für Swing-Trading-Bewegung)
+        let adrSum = 0, adrCnt = 0;
+        const len = Math.min(d.highs.length, d.lows.length);
+        for (let k = Math.max(0, len - 14); k < len; k++) {
+          if (d.lows[k] > 0) {
+            adrSum += ((d.highs[k] - d.lows[k]) / d.lows[k]) * 100;
+            adrCnt++;
+          }
         }
+        const adr = adrCnt ? (adrSum / adrCnt) : 2.5;
+
+        // Relatives Volumen (aktuelles Volumen vs. 20-Tage-Durchschnitt)
+        let relVol = 1.0;
+        if (d.vols.length >= 21) {
+          const avgVol = d.vols.slice(-21, -1).reduce((a, b) => a + b, 0) / 20;
+          const lastVol = d.vols[d.vols.length - 1];
+          if (avgVol > 0) relVol = lastVol / avgVol;
+        }
+
+        let type = null, horizon = u.baseHorizon, setupLabel = '', score = 0;
+
+        // Swing-Regel 1: Trendfolger (Pullback an SMA20/50 oder Momentum-Breakout)
+        if (last > sma200 && last > sma50 && rsi >= 45 && rsi <= 72 && drawdown > -15) {
+          type = 'trend';
+          if (drawdown > -5 && relVol >= 1.1) {
+            horizon = 'kurz';
+            setupLabel = 'Breakout-Setup (RelVol ' + relVol.toFixed(1) + 'x, nahe Hoch)';
+            score = 94;
+          } else if (last <= sma20 * 1.02 && rsi < 60) {
+            horizon = 'kurz';
+            setupLabel = 'Swing-Pullback an SMA20/50 (RSI ' + rsi.toFixed(0) + ')';
+            score = 91;
+          } else {
+            horizon = u.baseHorizon === 'kurz' ? 'mittel' : u.baseHorizon;
+            setupLabel = 'Intakter Aufwärtstrend (ADR ' + adr.toFixed(1) + '%)';
+            score = 86;
+          }
+        }
+        // Swing-Regel 2: Turnaround / Überverkaufter Rebound
+        else if (drawdown <= -10 && ((last > sma20 && rsi < 62) || (rsi >= 30 && rsi <= 44))) {
+          type = 'turnaround';
+          if (last > sma20 && relVol >= 1.0) {
+            horizon = 'kurz';
+            setupLabel = 'Rebound-Trigger über SMA20';
+            score = 88;
+          } else {
+            horizon = 'mittel';
+            setupLabel = 'Überverkaufte Bodenbildung (' + Math.abs(drawdown).toFixed(0) + '% unter Hoch)';
+            score = 83;
+          }
+        }
+
         if (!type) return null;
-        return { symbol: u.symbol, name: u.name, price: +last.toFixed(2), rsi: +rsi.toFixed(1), drawdown: +drawdown.toFixed(1), above200: last > sma200, type, horizon, setupLabel, score, kgv: u.kgv, growth: u.growth };
+        return {
+          symbol: u.symbol, name: u.name, price: +last.toFixed(2),
+          rsi: +rsi.toFixed(1), drawdown: +drawdown.toFixed(1),
+          adr: +adr.toFixed(1), relVol: +relVol.toFixed(1),
+          above200: last > sma200, type, horizon, setupLabel, score,
+          kgv: u.kgv, growth: u.growth
+        };
       } catch (e) { return null; }
     }));
     settled.forEach(x => { if (x) results.push(x); });
@@ -316,9 +400,36 @@ async function runScanner(force = false) {
   results.sort((a, b) => b.score - a.score);
   S.scanner.items = results.slice(0, 18);
   S.scanner.lastUpdated = now;
+  S.scanner.updatedAt = new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
   S.scanLoading = false;
-  S.scanMsg = S.scanner.items.length + ' Top-Setups geladen';
+  S.scanMsg = S.scanner.items.length
+    ? S.scanner.items.length + ' Swing-Setups vorgefiltert (Stand ' + S.scanner.updatedAt + ' Uhr)'
+    : 'Live-Scan blockiert – nutze den Finviz-Direktscreener oben.';
   persist();
+  render();
+}
+
+/* Finviz Ticker direkt aus der Eingabezeile per Yahoo-Check in die Watchlist holen */
+async function importFromFinvizInput() {
+  const sym = S.fvImportSym.trim().toUpperCase();
+  if (!sym) return;
+  if (S.list.length >= 6) { alert('Watchlist ist voll (max. 6 Plätze).'); return; }
+  if (S.list.some(x => x.symbol === sym)) { alert(sym + ' ist bereits auf der Watchlist.'); return; }
+
+  S.fvImportSym = '';
+  let price = null, rsi = '';
+  try {
+    const d = await yahooChart(sym);
+    if (d.last) price = +d.last.toFixed(2);
+    if (d.closes.length > 14) rsi = String(+calcRSI(d.closes, 14).toFixed(1));
+  } catch (e) {}
+
+  S.list.push({
+    id: Date.now(), symbol: sym, name: sym + ' (Finviz Swing)', kgv: '', growth: '',
+    fcf: null, price, rsi, rsiMA: '', cross: 'none', addedAt: Date.now()
+  });
+  persist();
+  S.tab = 3; // Direkt zur Watchlist wechseln
   render();
 }
 
@@ -327,7 +438,10 @@ function addFromScanner(sym) {
   if (S.list.some(x => x.symbol === sym)) { alert('Bereits auf Watchlist.'); return; }
   const cand = S.scanner.items.find(x => x.symbol === sym);
   if (!cand) return;
-  S.list.push({ id: Date.now(), symbol: cand.symbol, name: cand.name, kgv: cand.kgv || '', growth: cand.growth || '', fcf: true, price: cand.price, rsi: String(cand.rsi), rsiMA: '', cross: cand.type === 'trend' ? 'up' : 'none', addedAt: Date.now() });
+  S.list.push({
+    id: Date.now(), symbol: cand.symbol, name: cand.name, kgv: cand.kgv || '', growth: cand.growth || '',
+    fcf: true, price: cand.price, rsi: String(cand.rsi), rsiMA: '', cross: cand.type === 'trend' ? 'up' : 'none', addedAt: Date.now()
+  });
   persist(); render();
 }
 
@@ -371,7 +485,7 @@ function executeTrade(symbol, price) {
   S.journal.unshift({ date: new Date().toLocaleDateString('de-DE'), symbol, price: price || 'N/A', status: 'Regelkonform ausgeführt' });
   if (S.journal.length > 10) S.journal.pop();
   persist();
-  alert('🎉 Trade freigegeben und im Logbuch gespeichert!');
+  alert('Trade für ' + symbol + ' freigegeben und im Logbuch gespeichert!');
   const item = S.list.find(x => x.symbol === symbol);
   if (item) delItem(item.id);
   S.tab = 1; render();
@@ -433,11 +547,40 @@ function renderMacro(){
 
 function renderScanner(){
   const sc = S.scanner;
+  const preset = FINVIZ_PRESETS[sc.fvPreset] || FINVIZ_PRESETS.pullback;
+  const finvizUrl = `https://finviz.com/screener.ashx?v=141&f=${preset.filters}&o=-perf1w`;
+
   const filtered = sc.items.filter(it => (sc.type === 'all' || it.type === sc.type) && (sc.horizon === 'all' || it.horizon === sc.horizon));
   const horizonLabel = { kurz:'Kurzfristig', mittel:'Mittelfristig', lang:'Langfristig' };
 
-  let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <div class="sub" style="font-size:12px">Setups: <b style="color:#e5e7eb">${sc.items.length} / max. 18</b></div>
+  let h = `
+  <div class="fv-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <b style="font-size:14px;color:#93c5fd">&#9889; Finviz Swing-Screener (Echtzeit)</b>
+      <span class="pill blue">US-Markt</span>
+    </div>
+    <div class="grid3" style="margin-bottom:8px">
+      <button class="opt ${sc.fvPreset==='pullback'?'on-b':''}" onclick="setScanFilter({fvPreset:'pullback'})">Pullback</button>
+      <button class="opt ${sc.fvPreset==='breakout'?'on-b':''}" onclick="setScanFilter({fvPreset:'breakout'})">Breakout</button>
+      <button class="opt ${sc.fvPreset==='turnaround'?'on-b':''}" onclick="setScanFilter({fvPreset:'turnaround'})">Rebound</button>
+    </div>
+    <p class="sub" style="color:#d1d5db;margin-bottom:6px">${esc(preset.desc)}</p>
+    <div class="fv-tags">
+      ${preset.tags.map(t => `<span class="fv-tag">${esc(t)}</span>`).join('')}
+    </div>
+    <a href="${finvizUrl}" target="_blank" rel="noopener" class="btn btn-blue" style="margin-top:8px;margin-bottom:10px">
+      &#128279; Gefilterte Liste auf Finviz öffnen
+    </a>
+    <div class="row" style="margin-bottom:0">
+      <div class="field">
+        <input placeholder="Finviz-Ticker übernehmen (z.B. CELH)" value="${esc(S.fvImportSym)}" oninput="S.fvImportSym=this.value">
+      </div>
+      <button class="btn btn-green btn-sm" style="padding:0 14px" onclick="importFromFinvizInput()">+ Import</button>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <div class="sub" style="font-size:12px">In-App Kandidaten: <b style="color:#e5e7eb">${sc.items.length} / max. 18</b></div>
     <button class="btn btn-sm btn-dark" onclick="runScanner(true)" ${S.scanLoading?'disabled':''}>&#8635; Neu scannen</button>
   </div>
   ${S.scanMsg ? '<p class="note">'+esc(S.scanMsg)+'</p>' : ''}
@@ -459,7 +602,7 @@ function renderScanner(){
   </div>`;
 
   if (!filtered.length && !S.scanLoading) {
-    h += '<div class="hint">Klicke oben auf „Neu scancen“, um die aktuellen Setups zu laden.</div>';
+    h += '<div class="hint">Keine Kandidaten in dieser Filter-Auswahl. Tippe auf „Neu scannen“ oder öffne oben den Finviz-Screener.</div>';
   }
 
   h += filtered.map(it => {
@@ -475,14 +618,15 @@ function renderScanner(){
         </button>
       </div>
       <div class="tagrow">
-        <span class="pill ${it.type==='trend'?'ok':'warn'}">${it.type==='trend'?'TREND':'TURNAROUND'}</span>
+        <span class="pill ${it.type==='trend'?'ok':'warn'}">${it.type==='trend'?'TRENDFOLGER':'TURNAROUND'}</span>
         <span class="pill blue">${horizonLabel[it.horizon]}</span>
       </div>
       <div class="okline" style="margin-top:4px;color:#d1d5db">&#127919; ${esc(it.setupLabel)}</div>
       <div class="metrics">
-        <div><span>RSI</span><b>${it.rsi}</b></div>
+        <div><span>RSI (14)</span><b>${it.rsi}</b></div>
+        <div><span>ADR %</span><b style="color:${it.adr>=2.5?'#34d399':'#9ca3af'}">${it.adr}%</b></div>
+        <div><span>RelVol</span><b style="color:${it.relVol>=1.2?'#34d399':'#e5e7eb'}">${it.relVol}x</b></div>
         <div><span>v. Hoch</span><b style="color:${it.drawdown<-15?'#fbbf24':'#34d399'}">${it.drawdown}%</b></div>
-        <div><span>SMA200</span><b style="color:${it.above200?'#34d399':'#f87171'}">${it.above200?'Über':'Unter'}</b></div>
       </div>
     </div>`;
   }).join('');
@@ -494,7 +638,7 @@ function renderWatchlist(){
   let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
     <div class="sub" style="font-size:13px">Plätze belegt: <b style="color:${full?'#f87171':'#e5e7eb'}">${S.list.length} / 6</b></div>
     <button class="link" onclick="openSettings()">API-Keys</button></div>`;
-  if (full) h += '<div class="hint">Watchlist ist voll (max. 6).</div>';
+  if (full) h += '<div class="hint">Watchlist ist voll (max. 6). Erst einen alten Wert löschen.</div>';
   h += `<button class="btn btn-open" onclick="openAdd()" ${full?'disabled':''}>&#10133; Manuell hinzufügen</button>`;
   if (S.addOpen) h += `<div class="card">
     <div class="row">
@@ -568,7 +712,7 @@ function renderChecklist(){
       <div class="field"><label>Depot (€)</label><input type="number" value="${depot}" oninput="S.check.depotCap=this.value;persist();render();"></div>
       <div class="field"><label>Risiko (%)</label><input type="number" step="0.5" value="${risk}" oninput="S.check.riskPct=this.value;persist();render();"></div>
     </div>
-    <div class="metrics" style="margin-top:8px">
+    <div class="metrics" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px">
       <div><span>Max. Position (20%)</span><b>${maxAlloc.toLocaleString('de-DE',{maximumFractionDigits:0})} €</b></div>
       <div><span>Max. Risiko</span><b>${maxRiskEuro.toFixed(0)} €</b></div>
       <div><span>Status</span><b style="color:#34d399">Kontrolliert</b></div>
