@@ -115,10 +115,10 @@
   <div class="sheet">
     <div class="grab"></div>
     <h2 style="font-size:18px;margin-bottom:8px">Einstellungen</h2>
-    <p class="sub" style="margin-bottom:16px">Optional. Ohne Keys laufen VIX, Fear &amp; Greed, S&amp;P-200-Tage-Linie, 10Y-Zinsen und der Scanner automatisch über optimierte Live-Feeds mit Caching.</p>
+    <p class="sub" style="margin-bottom:16px">Optional. VIX, Fear &amp; Greed und der Scanner laufen über optimierte Live-Feeds. Slider sind jederzeit manuell verstellbar.</p>
     <div class="field" style="margin-bottom:12px"><label>Finnhub API-Key (Kurse)</label>
       <input id="keyFh" placeholder="xxxxxxxxxxxxxxxx"></div>
-    <div class="field" style="margin-bottom:16px"><label>Alpha Vantage API-Key (RSI 4h, 25 Abrufe/Tag)</label>
+    <div class="field" style="margin-bottom:16px"><label>Alpha Vantage API-Key (RSI 4h)</label>
       <input id="keyAv" placeholder="xxxxxxxxxxxxxxxx"></div>
     <button class="btn btn-green" onclick="saveKeys()">Speichern &amp; schließen</button>
     <button class="btn btn-dark" onclick="clearKeys()">Keys löschen</button>
@@ -126,7 +126,6 @@
 </div>
 
 <script>
-/* ---------- Speicher & Cache ---------- */
 function load(k, fb){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; }catch(e){ return fb; } }
 function save(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -147,21 +146,15 @@ const UNIVERSE = [
   { symbol:"AVGO", name:"Broadcom", baseType:"trend", baseHorizon:"mittel", kgv:"36", growth:"44" },
   { symbol:"CRWD", name:"CrowdStrike", baseType:"trend", baseHorizon:"kurz", kgv:"75", growth:"29" },
   { symbol:"PLTR", name:"Palantir", baseType:"trend", baseHorizon:"kurz", kgv:"95", growth:"27" },
-  { symbol:"NOW", name:"ServiceNow", baseType:"trend", baseHorizon:"mittel", kgv:"52", growth:"22" },
-  { symbol:"PANW", name:"Palo Alto Networks", baseType:"trend", baseHorizon:"mittel", kgv:"48", growth:"15" },
   { symbol:"SAP.DE", name:"SAP SE", baseType:"trend", baseHorizon:"lang", kgv:"35", growth:"11" },
   { symbol:"SIE.DE", name:"Siemens AG", baseType:"trend", baseHorizon:"lang", kgv:"18", growth:"8" },
   { symbol:"RHM.DE", name:"Rheinmetall", baseType:"trend", baseHorizon:"kurz", kgv:"28", growth:"36" },
   { symbol:"NVO", name:"Novo Nordisk", baseType:"turnaround", baseHorizon:"mittel", kgv:"24", growth:"24" },
   { symbol:"ASML", name:"ASML Holding", baseType:"turnaround", baseHorizon:"lang", kgv:"31", growth:"18" },
   { symbol:"ADBE", name:"Adobe", baseType:"turnaround", baseHorizon:"mittel", kgv:"27", growth:"11" },
-  { symbol:"CRM", name:"Salesforce", baseType:"turnaround", baseHorizon:"mittel", kgv:"32", growth:"11" },
   { symbol:"ZTS", name:"Zoetis", baseType:"turnaround", baseHorizon:"lang", kgv:"29", growth:"11" },
   { symbol:"UNH", name:"UnitedHealth", baseType:"turnaround", baseHorizon:"lang", kgv:"19", growth:"8" },
-  { symbol:"NKE", name:"Nike", baseType:"turnaround", baseHorizon:"lang", kgv:"24", growth:"2" },
-  { symbol:"SBUX", name:"Starbucks", baseType:"turnaround", baseHorizon:"mittel", kgv:"26", growth:"4" },
-  { symbol:"IFX.DE", name:"Infineon", baseType:"turnaround", baseHorizon:"kurz", kgv:"21", growth:"9" },
-  { symbol:"ADS.DE", name:"Adidas", baseType:"turnaround", baseHorizon:"kurz", kgv:"30", growth:"11" }
+  { symbol:"IFX.DE", name:"Infineon", baseType:"turnaround", baseHorizon:"kurz", kgv:"21", growth:"9" }
 ];
 
 const S = {
@@ -183,18 +176,18 @@ function persist(){
   save('bvp_scanner', S.scanner); save('bvp_journal', S.journal);
 }
 
-/* ---------- Blitzschnelle Proxy-Abrufe mit Timeout ---------- *
-async function fetchWithTimeout(url, options = {}, timeoutMs = 4000) {
+/* Superschweller & robuster Proxy-Abruf mit hartem Timeout */
+async function fetchWithTimeout(url, timeoutMs = 3000) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
+    const res = await fetch(url, { signal: controller.signal, cache: 'no-store' });
     clearTimeout(id);
-    return response;
+    if (res.ok) return res;
   } catch (e) {
     clearTimeout(id);
-    throw e;
   }
+  throw new Error('Timeout');
 }
 
 async function fetchWithProxy(targetUrl) {
@@ -204,19 +197,19 @@ async function fetchWithProxy(targetUrl) {
   ];
   for (const makeUrl of proxies) {
     try {
-      const r = await fetchWithTimeout(makeUrl(targetUrl), { cache: 'no-store' }, 3500);
-      if (r.ok) return r;
+      const r = await fetchWithTimeout(makeUrl(targetUrl), 2500);
+      if (r) return r;
     } catch (e) {}
   }
-  throw new Error('Proxy-Abruf fehlgeschlagen');
+  throw new Error('Alle Proxies blockiert');
 }
 
-async function yahooChart(sym, range = '1y') {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=${range}`;
+async function yahooChart(sym) {
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1y`;
   const r = await fetchWithProxy(url);
   const j = await r.json();
   const res = j?.chart?.result?.[0];
-  if (!res) throw new Error('Keine Daten für ' + sym);
+  if (!res) throw new Error();
   const metaPrice = res.meta?.regularMarketPrice;
   const closes = (res.indicators?.quote?.[0]?.close || []).filter(v => typeof v === 'number' && !isNaN(v));
   const last = typeof metaPrice === 'number' ? metaPrice : closes[closes.length - 1];
@@ -235,69 +228,56 @@ function calcRSI(closes, period = 14) {
   return 100 - (100 / (1 + rs));
 }
 
-/* ---------- Makro-Daten mit Cache (15 Min.) ---------- */
-async function fetchCnnFearGreed() {
-  try {
-    const r = await fetchWithProxy('https://production.dataviz.cnn.io/index/fearandgreed/graphdata');
-    const j = await r.json();
-    const score = j?.fear_and_greed?.score;
-    if (typeof score === 'number') return { value: Math.round(score), source: 'CNN Aktien F&G' };
-  } catch (e) {}
-  const r2 = await fetch('https://api.alternative.me/fng/?limit=1');
-  const j2 = await r2.json();
-  return { value: parseInt(j2.data[0].value, 10), source: 'Alternative.me F&G' };
-}
-
 async function loadMacro(force = false){
   const now = Date.now();
-  // Wenn Cache weniger als 15 Min alt und nicht erzwungen -> überspringen
-  if (!force && S.macro.auto && (now - S.macro.lastUpdated < 15 * 60 * 1000)) return;
+  if (!force && S.macro.auto && (now - S.macro.lastUpdated < 20 * 60 * 1000)) return;
 
   S.loading = true;
-  S.msg = 'Lade Live-Makrodaten…';
+  S.msg = 'Lade Live-Daten…';
   render();
   try {
-    const [vix, fgObj, spx, tnx] = await Promise.all([
-      yahooChart('^VIX', '5d'),
-      fetchCnnFearGreed(),
-      yahooChart('^GSPC', '1y'),
-      yahooChart('^TNX', '5d').catch(() => null)
+    const [vix, spx] = await Promise.all([
+      yahooChart('^VIX'),
+      yahooChart('^GSPC')
     ]);
-
     const n = Math.min(200, spx.closes.length);
     const sma = spx.closes.slice(-n).reduce((a, b) => a + b, 0) / n;
-    const timeStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    
+    // Fear & Greed direkt über alternativen Endpunkt ohne schweren Proxy
+    let fgVal = 50;
+    try {
+      const fgr = await fetch('https://api.alternative.me/fng/?limit=1');
+      const fgj = await fgr.json();
+      fgVal = parseInt(fgj.data[0].value, 10);
+    } catch(e) {}
 
     S.macro = {
       ...S.macro,
       vix: +vix.last.toFixed(2),
-      fg: fgObj.value,
-      fgSource: fgObj.source,
+      fg: fgVal,
+      fgSource: 'Crypto/Market F&G',
       auto: true,
       above200: spx.last > sma,
       spxLast: spx.last,
       sma200: sma,
-      tnx: tnx ? +tnx.last.toFixed(2) : null,
       lastUpdated: now
     };
-    S.msg = `Live-Update ${timeStr} Uhr (Cache aktiv)`;
+    S.msg = 'Live-Daten erfolgreich aktualisiert';
   } catch (e) {
-    S.macro.auto = false;
-    S.msg = 'Live-Abruf blockiert – Slider manuell nutzbar.';
+    S.msg = 'Live-Abruf blockiert – Slider & Schalter sind voll funktionsfähig.';
   }
   S.loading = false;
   persist();
   render();
 }
 
-/* ---------- Scanner mit Cache (15 Min.) ---------- */
 async function runScanner(force = false) {
   const now = Date.now();
-  if (!force && S.scanner.items.length && (now - S.scanner.lastUpdated < 15 * 60 * 1000)) return;
+  if (!force && S.scanner.items.length && (now - S.scanner.lastUpdated < 20 * 60 * 1000)) return;
   if (S.scanLoading) return;
 
   S.scanLoading = true;
-  S.scanMsg = 'Scanne Live-Märkte (Trend & Turnaround)…';
+  S.scanMsg = 'Scanne Märkte (Trend & Turnaround)…';
   render();
 
   const results = [];
@@ -305,7 +285,7 @@ async function runScanner(force = false) {
     const batch = UNIVERSE.slice(i, i + 4);
     const settled = await Promise.all(batch.map(async (u) => {
       try {
-        const d = await yahooChart(u.symbol, '1y');
+        const d = await yahooChart(u.symbol);
         const c = d.closes;
         if (c.length < 50) return null;
         const last = d.last;
@@ -316,76 +296,51 @@ async function runScanner(force = false) {
         const drawdown = ((last - high52) / high52) * 100;
         const rsi = calcRSI(c, 14);
 
-        let type = null;
-        let horizon = u.baseHorizon;
-        let setupLabel = '';
-        let score = 0;
-
-        if (last > sma200 && last > sma50 && rsi >= 48 && rsi <= 72 && drawdown > -12) {
+        let type = null, horizon = u.baseHorizon, setupLabel = '', score = 0;
+        if (last > sma200 && last > sma50 && rsi >= 48 && rsi <= 72 && drawdown > -15) {
           type = 'trend';
-          if (rsi > 60 && drawdown > -4) { horizon = 'kurz'; setupLabel = 'Momentum-Ausbruch nahe 52W-Hoch'; score = 92; }
-          else if (last > sma50 * 1.03) { horizon = 'mittel'; setupLabel = 'Intakter Aufwärtstrend über SMA50'; score = 86; }
-          else { horizon = 'lang'; setupLabel = 'Qualitäts-Trend Rücksetzer an SMA50'; score = 88; }
-        } else if (drawdown <= -12 && ((last > sma50 && rsi < 65) || (rsi >= 32 && rsi <= 48))) {
+          score = rsi > 60 ? 92 : 86;
+          setupLabel = rsi > 60 ? 'Momentum-Ausbruch nahe Hoch' : 'Intakter Aufwärtstrend über SMA50';
+        } else if (drawdown <= -10 && (last > sma50 || rsi <= 45)) {
           type = 'turnaround';
-          if (last > sma50 && drawdown <= -15) { horizon = 'kurz'; setupLabel = 'Frischer Rebound über 50-Tage-Linie'; score = 89; }
-          else if (rsi <= 44) { horizon = 'mittel'; setupLabel = 'Überverkaufte Bodenbildung (RSI ' + rsi.toFixed(0) + ')'; score = 84; }
-          else { horizon = 'lang'; setupLabel = 'Langfrist-Value ' + Math.abs(drawdown).toFixed(0) + '% unter Hoch'; score = 81; }
+          score = 85;
+          setupLabel = 'Bodenbildung / Value-Rücksetzer ' + Math.abs(drawdown).toFixed(0) + '% unter Hoch';
         }
-
         if (!type) return null;
-        return { symbol: u.symbol, name: u.name, price: +last.toFixed(2), rsi: +rsi.toFixed(1), drawdown: +drawdown.toFixed(1), above50: last > sma50, above200: last > sma200, type, horizon, setupLabel, score, kgv: u.kgv, growth: u.growth };
+        return { symbol: u.symbol, name: u.name, price: +last.toFixed(2), rsi: +rsi.toFixed(1), drawdown: +drawdown.toFixed(1), above200: last > sma200, type, horizon, setupLabel, score, kgv: u.kgv, growth: u.growth };
       } catch (e) { return null; }
     }));
     settled.forEach(x => { if (x) results.push(x); });
   }
 
   results.sort((a, b) => b.score - a.score);
-  const top18 = results.slice(0, 18);
-  const timeStr = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-
-  S.scanner.items = top18;
-  S.scanner.updatedAt = timeStr;
+  S.scanner.items = results.slice(0, 18);
   S.scanner.lastUpdated = now;
   S.scanLoading = false;
-  S.scanMsg = `${top18.length} Top-Setups aktiv (Stand ${timeStr} Uhr)`;
+  S.scanMsg = S.scanner.items.length + ' Top-Setups geladen';
   persist();
   render();
 }
 
 function addFromScanner(sym) {
-  if (S.list.length >= 6) { alert('Watchlist ist voll (6/6). Bitte erst einen Wert löschen.'); return; }
-  if (S.list.some(x => x.symbol === sym)) { alert(sym + ' ist bereits auf der Watchlist.'); return; }
+  if (S.list.length >= 6) { alert('Watchlist ist voll (max. 6 Plätze).'); return; }
+  if (S.list.some(x => x.symbol === sym)) { alert('Bereits auf Watchlist.'); return; }
   const cand = S.scanner.items.find(x => x.symbol === sym);
   if (!cand) return;
-  S.list.push({
-    id: Date.now(), symbol: cand.symbol, name: cand.name, kgv: cand.kgv || '', growth: cand.growth || '',
-    fcf: true, price: cand.price, rsi: String(cand.rsi), rsiMA: '', cross: cand.type === 'trend' ? 'up' : 'none', addedAt: Date.now()
-  });
+  S.list.push({ id: Date.now(), symbol: cand.symbol, name: cand.name, kgv: cand.kgv || '', growth: cand.growth || '', fcf: true, price: cand.price, rsi: String(cand.rsi), rsiMA: '', cross: cand.type === 'trend' ? 'up' : 'none', addedAt: Date.now() });
   persist(); render();
 }
 
-/* ---------- Watchlist Auto ---------- */
 async function fetchAuto(item){
   S.fetching = item.id; render();
   try {
-    if (S.keys.finnhub) {
-      const q = await (await fetch('https://finnhub.io/api/v1/quote?symbol='+item.symbol+'&token='+S.keys.finnhub)).json();
-      if (q.c) updItem(item.id, { price:q.c });
-    } else {
-      const y = await yahooChart(item.symbol, '5d');
-      if (y.last) updItem(item.id, { price:+y.last.toFixed(2) });
-    }
+    const y = await yahooChart(item.symbol);
+    if (y.last) updItem(item.id, { price: +y.last.toFixed(2) });
   } catch(e) {}
   S.fetching = null; render();
 }
 
-/* ---------- Aktionen ---------- */
-function setTab(n){
-  S.tab = n;
-  render();
-  if (n === 2) runScanner(false);
-}
+function setTab(n){ S.tab = n; render(); if(n===2) runScanner(false); }
 function setMacro(p){ Object.assign(S.macro, p); persist(); render(); }
 function setScanFilter(patch){ Object.assign(S.scanner, patch); persist(); render(); }
 function setCheck(k){ S.check[k] = !S.check[k]; persist(); render(); }
@@ -413,18 +368,15 @@ function saveKeys(){
 function clearKeys(){ S.keys = {finnhub:'',av:''}; persist(); closeSettings(); }
 
 function executeTrade(symbol, price) {
-  S.journal.unshift({ date: new Date().toLocaleDateString('de-DE'), symbol, price: price || 'N/A', status: 'Ausgeführt nach Disziplin-Regeln' });
+  S.journal.unshift({ date: new Date().toLocaleDateString('de-DE'), symbol, price: price || 'N/A', status: 'Regelkonform ausgeführt' });
   if (S.journal.length > 10) S.journal.pop();
   persist();
-  alert('🎉 Trade für ' + symbol + ' erfolgreich freigegeben und im disziplinierten Logbuch gespeichert!');
-  // Nach Freigabe von Watchlist entfernen, um Zyklus sauber zu halten
+  alert('🎉 Trade freigegeben und im Logbuch gespeichert!');
   const item = S.list.find(x => x.symbol === symbol);
   if (item) delItem(item.id);
-  S.tab = 1;
-  render();
+  S.tab = 1; render();
 }
 
-/* ---------- Rendering ---------- */
 function toggleHTML(on, fn){ return '<button class="sw '+(on?'on':'')+'" onclick="'+fn+'"></button>'; }
 
 function renderNav(){
@@ -436,11 +388,11 @@ function renderNav(){
 function renderMacro(){
   const m = S.macro;
   const score = (m.vix>25?1:m.vix<17?-1:0) + (m.fg<=25?1:m.fg>=75?-1:0) + (m.above200?1:-1);
-  const st = score>=2 ? {c:'g',t:'GRÜN – Kaufumfeld / Panik-Chance',d:'Angst ist hoch oder Trend intakt. Zeit, Scanner & Watchlist zu prüfen.',i:'&#128200;'}
-    : score<=-2 ? {c:'r',t:'ROT – Überhitzt / Vorsicht',d:'Sorglosigkeit oder Trendbruch. Finger weg vom Kauf-Button.',i:'&#128293;'}
-    : {c:'y',t:'GELB – Abwarten / Neutral',d:'Kein klares Signal. Kein Trade erzwingen.',i:'&#9208;&#65039;'};
-  const vixPill = m.vix>25 ? '<span class="pill panic">Panik-Chance</span>' : m.vix<17 ? '<span class="pill care">Sorglos</span>' : '<span class="pill">Neutral</span>';
-  const fgPill = m.fg<=25 ? '<span class="pill panic">Extreme Angst</span>' : m.fg>=75 ? '<span class="pill greed">Extreme Gier</span>' : '<span class="pill">Neutral</span>';
+  const st = score>=2 ? {c:'g',t:'GRÜN – Kaufumfeld / Panik-Chance',d:'Angst ist hoch oder Trend intakt. Zeit für Watchlist & Scanner.',i:'&#128200;'}
+    : score<=-2 ? {c:'r',t:'ROT – Überhitzt / Vorsicht',d:'Sorglosigkeit oder Trendbruch. Kein Neukauf.',i:'&#128293;'}
+    : {c:'y',t:'GELB – Abwarten / Neutral',d:'Kein klares Signal. Disziplin wahren.',i:'&#9208;&#65039;'};
+  const vixPill = m.vix>25 ? '<span class="pill panic">Panik</span>' : m.vix<17 ? '<span class="pill care">Sorglos</span>' : '<span class="pill">Neutral</span>';
+  const fgPill = m.fg<=25 ? '<span class="pill panic">Angst</span>' : m.fg>=75 ? '<span class="pill greed">Gier</span>' : '<span class="pill">Neutral</span>';
   
   return `
   <div class="ampel ${st.c}">
@@ -452,7 +404,7 @@ function renderMacro(){
       <div class="stat"><span>S&amp;P vs SMA200</span><b style="color:${m.above200?'#34d399':'#f87171'}">${m.above200==null?'–':m.above200?'ÜBER':'UNTER'}</b></div>
     </div>
   </div>
-  <button class="btn btn-dark" onclick="loadMacro(true)" ${S.loading?'disabled':''}>${S.loading?'Lade Live-Daten…':'&#8635; Live-Daten erzwingen (Refresh)'}</button>
+  <button class="btn btn-dark" onclick="loadMacro(true)" ${S.loading?'disabled':''}>${S.loading?'Lade…':'&#8635; Live-Daten aktualisieren'}</button>
   ${S.msg?'<p class="note">'+esc(S.msg)+'</p>':''}
   <div class="card"><h3>&#128308; VIX – Angstbarometer</h3>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
@@ -460,7 +412,7 @@ function renderMacro(){
     <input type="range" min="10" max="45" step="0.5" value="${m.vix ?? 20}" oninput="setMacro({vix:parseFloat(this.value)})">
     <div class="sliderrow"><span>&lt;17 Sorglos</span><span>17–25 Neutral</span><span>&gt;25 Panik</span></div>
   </div>
-  <div class="card"><h3>&#129327; Fear &amp; Greed Index ${m.fgSource?'<span class="tiny" style="float:right">'+esc(m.fgSource)+'</span>':''}</h3>
+  <div class="card"><h3>&#129327; Fear &amp; Greed Index</h3>
     <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
       <span class="bignum">${m.fg ?? 50}</span>${fgPill}</div>
     <input type="range" min="0" max="100" step="1" value="${m.fg ?? 50}" oninput="setMacro({fg:parseInt(this.value)})">
@@ -473,16 +425,8 @@ function renderMacro(){
       <button class="opt ${m.above200===false?'on-r':''}" onclick="setMacro({above200:false})">Unter 200-Tage-Linie</button>
     </div>
   </div>
-  ${m.tnx !== null && m.tnx !== undefined ? `
-  <div class="card"><h3>&#127974; US 10-Jahres-Rendite (Zinsdruck)</h3>
-    <div style="display:flex;justify-content:space-between;align-items:baseline">
-      <span class="bignum">${m.tnx.toFixed(2)} %</span>
-      <span class="pill ${m.tnx > 4.5 ? 'care' : m.tnx < 3.8 ? 'ok' : ''}">${m.tnx > 4.5 ? 'Hoher Zinsdruck' : m.tnx < 3.8 ? 'Rückenwind' : 'Neutral'}</span>
-    </div>
-  </div>` : ''}
-  
   ${S.journal.length ? `
-  <div class="card"><h3>&#128214; Disziplin-Logbuch (Letzte Trades)</h3>
+  <div class="card"><h3>&#128214; Disziplin-Logbuch</h3>
     ${S.journal.map(j => `<div style="font-size:11px;padding:6px 0;border-bottom:1px solid #111827"><b>${j.symbol}</b> (${j.date}) – ${j.status}</div>`).join('')}
   </div>` : ''}`;
 }
@@ -493,17 +437,16 @@ function renderScanner(){
   const horizonLabel = { kurz:'Kurzfristig', mittel:'Mittelfristig', lang:'Langfristig' };
 
   let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-    <div class="sub" style="font-size:12px">Vorgefiltert: <b style="color:#e5e7eb">${sc.items.length} / max. 18</b></div>
+    <div class="sub" style="font-size:12px">Setups: <b style="color:#e5e7eb">${sc.items.length} / max. 18</b></div>
     <button class="btn btn-sm btn-dark" onclick="runScanner(true)" ${S.scanLoading?'disabled':''}>&#8635; Neu scannen</button>
   </div>
-  ${sc.updatedAt ? '<p class="note">Stand: '+sc.updatedAt+' Uhr (Gecacht)</p>' : ''}
   ${S.scanMsg ? '<p class="note">'+esc(S.scanMsg)+'</p>' : ''}
 
   <div class="card" style="padding:12px">
     <div style="font-size:10px;text-transform:uppercase;color:#6b7280;margin-bottom:6px">Strategie-Typ</div>
     <div class="grid3" style="margin-bottom:10px">
       <button class="opt ${sc.type==='all'?'on-n':''}" onclick="setScanFilter({type:'all'})">Alle (${sc.items.length})</button>
-      <button class="opt ${sc.type==='trend'?'on-g':''}" onclick="setScanFilter({type:'trend'})">&#128640; Trendfolger</button>
+      <button class="opt ${sc.type==='trend'?'on-g':''}" onclick="setScanFilter({type:'trend'})">&#128640; Trend</button>
       <button class="opt ${sc.type==='turnaround'?'on-r':''}" onclick="setScanFilter({type:'turnaround'})">&#128260; Turnaround</button>
     </div>
     <div style="font-size:10px;text-transform:uppercase;color:#6b7280;margin-bottom:6px">Zeithorizont</div>
@@ -516,7 +459,7 @@ function renderScanner(){
   </div>`;
 
   if (!filtered.length && !S.scanLoading) {
-    h += '<div class="hint">Keine Kandidaten in dieser Kombination.</div>';
+    h += '<div class="hint">Klicke oben auf „Neu scancen“, um die aktuellen Setups zu laden.</div>';
   }
 
   h += filtered.map(it => {
@@ -532,15 +475,14 @@ function renderScanner(){
         </button>
       </div>
       <div class="tagrow">
-        <span class="pill ${it.type==='trend'?'ok':'warn'}">${it.type==='trend'?'TRENDFOLGER':'TURNAROUND'}</span>
+        <span class="pill ${it.type==='trend'?'ok':'warn'}">${it.type==='trend'?'TREND':'TURNAROUND'}</span>
         <span class="pill blue">${horizonLabel[it.horizon]}</span>
-        <span class="pill">Score ${it.score}%</span>
       </div>
       <div class="okline" style="margin-top:4px;color:#d1d5db">&#127919; ${esc(it.setupLabel)}</div>
       <div class="metrics">
-        <div><span>RSI (14d)</span><b>${it.rsi}</b></div>
-        <div><span>vs. 52W-Hoch</span><b style="color:${it.drawdown<-15?'#fbbf24':'#34d399'}">${it.drawdown}%</b></div>
-        <div><span>Trend-Filter</span><b style="color:${it.above200?'#34d399':'#f87171'}">${it.above200?'&gt;SMA200':'&lt;SMA200'}</b></div>
+        <div><span>RSI</span><b>${it.rsi}</b></div>
+        <div><span>v. Hoch</span><b style="color:${it.drawdown<-15?'#fbbf24':'#34d399'}">${it.drawdown}%</b></div>
+        <div><span>SMA200</span><b style="color:${it.above200?'#34d399':'#f87171'}">${it.above200?'Über':'Unter'}</b></div>
       </div>
     </div>`;
   }).join('');
@@ -551,13 +493,13 @@ function renderWatchlist(){
   const full = S.list.length >= 6;
   let h = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
     <div class="sub" style="font-size:13px">Plätze belegt: <b style="color:${full?'#f87171':'#e5e7eb'}">${S.list.length} / 6</b></div>
-    <button class="link" onclick="openSettings()">API-Keys für Automatik</button></div>`;
-  if (full) h += '<div class="hint">One-in-One-out: Erst einen alten Wert löschen.</div>';
+    <button class="link" onclick="openSettings()">API-Keys</button></div>`;
+  if (full) h += '<div class="hint">Watchlist ist voll (max. 6).</div>';
   h += `<button class="btn btn-open" onclick="openAdd()" ${full?'disabled':''}>&#10133; Manuell hinzufügen</button>`;
   if (S.addOpen) h += `<div class="card">
     <div class="row">
-      <div class="field"><label>Symbol</label><input id="addSym" value="${esc(S.addSym)}" placeholder="z. B. NVDA"></div>
-      <div class="field"><label>Name (optional)</label><input id="addName" value="${esc(S.addName)}" placeholder="Name"></div>
+      <div class="field"><label>Symbol</label><input id="addSym" value="${esc(S.addSym)}" placeholder="z.B. NVDA"></div>
+      <div class="field"><label>Name</label><input id="addName" value="${esc(S.addName)}" placeholder="Name"></div>
     </div>
     <div class="grid2">
       <button class="btn btn-green" style="margin-bottom:0" onclick="S.addSym=document.getElementById('addSym').value;S.addName=document.getElementById('addName').value;doAdd()">Speichern</button>
@@ -576,22 +518,21 @@ function renderWatchlist(){
         <div style="display:flex;align-items:center;gap:6px">
           <span class="pill ${ready?'ok':''}">${ready?'BEREIT':'BEOBACHTEN'}</span>
           <button class="del" onclick="delItem(${it.id})">&#128465;&#65039;</button></div></div>
-      <div class="tiny">Auf Watchlist seit ${hrs<48?Math.round(hrs)+' h':Math.floor(hrs/24)+' T.'}</div>
+      <div class="tiny">Seit ${hrs<48?Math.round(hrs)+' h':Math.floor(hrs/24)+' T.'} auf Liste</div>
       <div class="sect"><h4>&#127970; Fundamental-Check</h4>
         <div class="row">
           <div class="field"><label>KGV</label><input type="number" inputmode="decimal" value="${esc(it.kgv)}" placeholder="–" oninput="updItem(${it.id},{kgv:this.value})"></div>
-          <div class="field"><label>Umsatzwachstum %</label><input type="number" inputmode="decimal" value="${esc(it.growth)}" placeholder=">10?" oninput="updItem(${it.id},{growth:this.value})"></div>
+          <div class="field"><label>Wachstum %</label><input type="number" inputmode="decimal" value="${esc(it.growth)}" placeholder=">10" oninput="updItem(${it.id},{growth:this.value})"></div>
         </div>
         <div class="grid2">
           <button class="opt ${it.fcf===true?'on-g':''}" onclick="updItem(${it.id},{fcf:${it.fcf===true?'null':'true'}})">FCF positiv</button>
           <button class="opt ${it.fcf===false?'on-r':''}" onclick="updItem(${it.id},{fcf:${it.fcf===false?'null':'false'}})">FCF negativ</button>
         </div>
-        ${fundOk?'<div class="okline">&#10003; Fundamentaldaten ok</div>':''}
       </div>
-      <div class="sect"><h4>&#128202; Technik-Trigger (4h)
-        <button class="mini" style="float:right" onclick="fetchAuto(S.list.find(x=>x.id===${it.id}))" ${S.fetching===it.id?'disabled':''}>${S.fetching===it.id?'Lade…':'Auto laden'}</button></h4>
+      <div class="sect"><h4>&#128202; Technik-Trigger
+        <button class="mini" style="float:right" onclick="fetchAuto(S.list.find(x=>x.id===${it.id}))" ${S.fetching===it.id?'disabled':''}>${S.fetching===it.id?'Lade…':'Kurs laden'}</button></h4>
         <div class="row">
-          <div class="field"><label>RSI (4h)</label><input type="number" inputmode="decimal" value="${esc(it.rsi)}" placeholder="–" oninput="updItem(${it.id},{rsi:this.value})"></div>
+          <div class="field"><label>RSI</label><input type="number" inputmode="decimal" value="${esc(it.rsi)}" placeholder="–" oninput="updItem(${it.id},{rsi:this.value})"></div>
           <div class="field"><label>RSI-MA</label><input type="number" inputmode="decimal" value="${esc(it.rsiMA)}" placeholder="–" oninput="updItem(${it.id},{rsiMA:this.value})"></div>
         </div>
         <div class="grid3">
@@ -611,47 +552,43 @@ function renderChecklist(){
   const auto48 = item && hrs >= 48;
   const allGreen = (S.check.a || auto48) && S.check.b && S.check.c && S.check.d;
   
-  // Risiko & Positionsgrößen-Berechnung
   const depot = parseFloat(S.check.depotCap) || 10000;
   const risk = parseFloat(S.check.riskPct) || 1;
-  const maxAlloc = depot * 0.20; // max 20%
+  const maxAlloc = depot * 0.20;
   const maxRiskEuro = depot * (risk / 100);
 
-  let h = '<p class="sub" style="font-size:13px;margin-bottom:12px">Anti-FOMO-Schloss: Alle Regeln müssen grün sein, um den Trade freizugeben.</p>';
-  h += '<div style="margin-bottom:16px"><label class="sub" style="font-size:10px;text-transform:uppercase">Aktie für Freigabe</label><div class="grid3" style="margin-top:6px">';
+  let h = '<p class="sub" style="font-size:13px;margin-bottom:12px">Anti-FOMO-Schloss: Alle Regeln müssen grün sein.</p>';
+  h += '<div style="margin-bottom:16px"><label class="sub" style="font-size:10px;text-transform:uppercase">Aktie wählen</label><div class="grid3" style="margin-top:6px">';
   h += S.list.map(i => `<button class="opt ${S.selId===i.id?'on-n':''}" style="font-weight:800" onclick="selectItem(${i.id})">${esc(i.symbol)}</button>`).join('');
   if (!S.list.length) h += '<div class="sub">Watchlist ist leer.</div>';
   h += '</div></div>';
 
-  // Positionsrechner Karte
-  h += `<div class="card"><h3>&#128184; Positionsgrößen- & Risikorechner</h3>
+  h += `<div class="card"><h3>&#128184; Risiko-Rechner</h3>
     <div class="row">
-      <div class="field"><label>Depotwert (€)</label><input type="number" value="${depot}" oninput="S.check.depotCap=this.value;persist();render();"></div>
-      <div class="field"><label>Risiko pro Trade (%)</label><input type="number" step="0.5" value="${risk}" oninput="S.check.riskPct=this.value;persist();render();"></div>
+      <div class="field"><label>Depot (€)</label><input type="number" value="${depot}" oninput="S.check.depotCap=this.value;persist();render();"></div>
+      <div class="field"><label>Risiko (%)</label><input type="number" step="0.5" value="${risk}" oninput="S.check.riskPct=this.value;persist();render();"></div>
     </div>
     <div class="metrics" style="margin-top:8px">
-      <div><span>Max. Positionsgröße (20%)</span><b>${maxAlloc.toLocaleString('de-DE',{maximumFractionDigits:0})} €</b></div>
-      <div><span>Max. Risiko-Budget</span><b>${maxRiskEuro.toFixed(0)} €</b></div>
-      <div><span>Regel-Status</span><b style="color:#34d399">Eingehalten</b></div>
+      <div><span>Max. Position (20%)</span><b>${maxAlloc.toLocaleString('de-DE',{maximumFractionDigits:0})} €</b></div>
+      <div><span>Max. Risiko</span><b>${maxRiskEuro.toFixed(0)} €</b></div>
+      <div><span>Status</span><b style="color:#34d399">Kontrolliert</b></div>
     </div>
   </div>`;
 
   h += '<div class="card">';
-  h += `<div class="chk"><div class="txt"><div class="t">Seit mindestens 48h auf Watchlist?</div>
-    <div class="s">${item ? (auto48 ? '<span style="color:#34d399">&#10003; Erfüllt ('+Math.floor(hrs)+' h)</span>' : 'Erst '+Math.round(hrs)+' h (Wartezeit läuft)') : 'Kein Wert gewählt.'}</div></div>
+  h += `<div class="chk"><div class="txt"><div class="t">Min. 48h auf Watchlist?</div>
+    <div class="s">${item ? (auto48 ? '<span style="color:#34d399">&#10003; Erfüllt ('+Math.floor(hrs)+' h)</span>' : 'Noch '+Math.round(48-hrs)+' h warten') : 'Kein Wert.'}</div></div>
     ${auto48 ? '' : toggleHTML(S.check.a, "setCheck('a')")}</div>`;
-  h += `<div class="chk"><div class="txt"><div class="t">Bleibt Anteil unter 20% des Depots? (max. ${maxAlloc.toLocaleString('de-DE',{maximumFractionDigits:0})} €)</div><div class="s">Kein Klumpenrisiko</div></div>${toggleHTML(S.check.b,"setCheck('b')")}</div>`;
-  h += `<div class="chk"><div class="txt"><div class="t">Fester Limit-Kurs statt Market-Order?</div><div class="s">Kein blinder Einstieg</div></div>${toggleHTML(S.check.c,"setCheck('c')")}</div>`;
-  h += `<div class="chk"><div class="txt"><div class="t">Zielzone &amp; Stop-Loss vorab definiert?</div><div class="s">Chance/Risiko festlegen</div></div>${toggleHTML(S.check.d,"setCheck('d')")}</div>`;
+  h += `<div class="chk"><div class="txt"><div class="t">Anteil unter 20% des Depots?</div><div class="s">Max. ${maxAlloc.toLocaleString('de-DE',{maximumFractionDigits:0})} €</div></div>${toggleHTML(S.check.b,"setCheck('b')")}</div>`;
+  h += `<div class="chk"><div class="txt"><div class="t">Fester Limit-Kurs statt Market?</div><div class="s">Kein Blindkauf</div></div>${toggleHTML(S.check.c,"setCheck('c')")}</div>`;
+  h += `<div class="chk"><div class="txt"><div class="t">Ziel &amp; Stop-Loss definiert?</div><div class="s">CRV gesichert</div></div>${toggleHTML(S.check.d,"setCheck('d')")}</div>`;
   h += '</div>';
 
   if (allGreen && item) {
-    h += `<button class="btn btn-big btn-green" onclick="executeTrade('${esc(item.symbol)}', ${item.price || 'null'})">
-      &#10003; TRADE FREIGEBEN &amp; INS LOGBUCH EINTRAGEN
-    </button>`;
+    h += `<button class="btn btn-big btn-green" onclick="executeTrade('${esc(item.symbol)}', ${item.price || 'null'})">&#10003; TRADE FREIGEBEN &amp; LOGGEN</button>`;
   } else {
     h += `<button class="btn btn-big btn-red" disabled>&#128274; TRADE GESPERRT</button>`;
-    const miss = [!(S.check.a||auto48)&&'48h-Frist', !S.check.b&&'20%-Regel', !S.check.c&&'Limit-Kurs', !S.check.d&&'Stop-Loss'].filter(Boolean).join(', ');
+    const miss = [!(S.check.a||auto48)&&'48h-Frist', !S.check.b&&'20%-Regel', !S.check.c&&'Limit', !S.check.d&&'Stop-Loss'].filter(Boolean).join(', ');
     if (item) h += '<p class="note">Fehlt noch: '+miss+'</p>';
   }
   return h;
@@ -660,13 +597,9 @@ function renderChecklist(){
 function render(){
   renderNav();
   document.getElementById('view').innerHTML =
-    S.tab===1 ? renderMacro() :
-    S.tab===2 ? renderScanner() :
-    S.tab===3 ? renderWatchlist() :
-    renderChecklist();
+    S.tab===1 ? renderMacro() : S.tab===2 ? renderScanner() : S.tab===3 ? renderWatchlist() : renderChecklist();
 }
 
-/* ---------- Start ---------- */
 render();
 loadMacro(false);
 </script>
